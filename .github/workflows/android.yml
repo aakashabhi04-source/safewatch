@@ -38,12 +38,15 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "SIGNING_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "STABLE_KEY=true" >> "$GITHUB_ENV"
           else
             PW=$(openssl rand -hex 16)
             keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass "$PW" -keypass "$PW" -alias safewatch \
               -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=SafeWatch, C=IN"
             echo "::add-mask::$PW"
             echo "SIGNING_STORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "STABLE_KEY=false" >> "$GITHUB_ENV"
+            echo "::warning::SIGNING_KEYSTORE_BASE64 is not set: built with a one-off key and no release will be published."
           fi
           echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - name: Build APK
@@ -63,6 +66,8 @@ jobs:
           name: SafeWatch-Child
           path: SafeWatch-Child*.apk
       - name: Publish release
+        # Only builds signed with the stable key are released, so every release installs as an update.
+        if: env.STABLE_KEY == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: child-app-v1.0.${{ github.run_number }}
