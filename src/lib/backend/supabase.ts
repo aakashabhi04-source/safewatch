@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Alert, AppUser, AuditEntry, Backend, Settings } from "../types";
+import type { Alert, AppUser, AuditEntry, Backend, Device, Settings } from "../types";
 
 /**
  * Supabase backend. Row Level Security (supabase/migrations) limits every
@@ -84,8 +84,29 @@ export function createBackend(): Backend {
     },
     async deleteAllData() {
       const id = await uid();
-      for (const t of ["alerts", "daily_safe_counts", "audit_log", "settings"])
+      for (const t of ["alerts", "daily_safe_counts", "audit_log", "settings", "devices"])
         check(await sb.from(t).delete().eq("user_id", id));
+    },
+
+    devices: {
+      async list() {
+        return check(await sb.from("devices").select("id,name,created_at,paired_at,last_seen_at")
+          .not("paired_at", "is", null).order("paired_at", { ascending: false })) as Device[];
+      },
+      async createPairingCode(name) {
+        return check(await sb.rpc("create_pairing_code", { p_name: name })) as string;
+      },
+      async remove(id) {
+        check(await sb.from("devices").delete().eq("id", id));
+        check(await sb.from("audit_log").insert({ user_id: await uid(), action: "phone removed" }));
+      },
+    },
+
+    subscribeAlerts(cb) {
+      const ch = sb.channel("alerts-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "alerts" }, () => cb())
+        .subscribe();
+      return () => { sb.removeChannel(ch); };
     },
   };
 }

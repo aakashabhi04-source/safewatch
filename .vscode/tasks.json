@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Run parent app (dev server)", "type": "npm", "script": "dev", "isBackground": true, "problemMatcher": [] },
+    { "label": "Test", "type": "npm", "script": "test", "group": { "kind": "test", "isDefault": true } },
+    { "label": "Build phone app", "type": "npm", "script": "build:app", "group": { "kind": "build", "isDefault": true } },
+    { "label": "Supabase: push database changes", "type": "shell", "command": "npx supabase db push", "problemMatcher": [] },
+    { "label": "Android: build debug APK", "type": "shell", "command": "node scripts/model-to-bin.mjs && gradle -p android :app:assembleDebug", "windows": { "command": "node scripts/model-to-bin.mjs; gradle -p android :app:assembleDebug" }, "problemMatcher": [] }
+  ]
+}

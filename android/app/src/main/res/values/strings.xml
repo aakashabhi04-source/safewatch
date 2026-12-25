@@ -29,12 +29,37 @@
     <string name="test_sent">Test SMS sent to %1$s</string>
     <string name="test_failed">Could not send. Check the SMS permission and the SIM.</string>
 
+    <string name="cloud_title">Parent app</string>
+    <string name="cloud_linked">Linked to parent app as %1$s. Flagged messages also appear in the parent app.</string>
+    <string name="cloud_not_linked">Not linked. Link this phone to see its alerts in the parent app as well as by SMS.</string>
+    <string name="cloud_disabled">Online sync isn\'t set up in this build. Alerts are sent by SMS only.</string>
+    <string name="cloud_link">Link with code</string>
+    <string name="cloud_unlink">Unlink</string>
+    <string name="cloud_link_title">Link with parent app</string>
+    <string name="cloud_link_intro">In the parent app, choose to link a child phone, then enter the 6-digit code it shows here. Codes last 10 minutes.</string>
+    <string name="cloud_code">6-digit code</string>
+    <string name="cloud_device_name">Name for this phone</string>
+    <string name="cloud_default_name">%1$s\'s phone</string>
+    <string name="cloud_default_name_plain">Child phone</string>
+    <string name="cloud_link_button">Link</string>
+    <string name="cloud_linking">Linking…</string>
+    <string name="cloud_linked_toast">Linked as %1$s</string>
+    <string name="cloud_err_code_format">Enter the 6-digit code</string>
+    <string name="cloud_err_code">That code is wrong or has expired. Make a new code in the parent app.</string>
+    <string name="cloud_err_offline">Couldn\'t reach the server. Check the internet connection and try again.</string>
+    <string name="cloud_err_other">Linking failed. Please try again.</string>
+    <string name="cloud_unlink_title">Unlink this phone?</string>
+    <string name="cloud_unlink_text">Alerts will stop appearing in the parent app. SMS alerts continue. Remove the phone in the parent app too.</string>
+    <string name="cloud_unlinked">Unlinked from parent app</string>
+    <string name="cloud_removed">This phone was removed in the parent app</string>
+
     <string name="recent_title">Recent alerts</string>
     <string name="recent_empty">No flagged messages. Only flagged messages are listed here, and they are deleted after 30 days.</string>
     <string name="sms_sent">Parent texted</string>
     <string name="sms_not_sent">Saved only</string>
 
     <string name="footer">SafeWatch checks messages on this phone only. Message text is never uploaded. AI can be wrong: every alert should be reviewed by an adult.</string>
+    <string name="footer_linked">SafeWatch checks messages on this phone. Only flagged messages are sent to the linked parent app, as a short excerpt; safe messages never leave the phone. AI can be wrong: every alert should be reviewed by an adult.</string>
 
     <string name="pin_title">Parent PIN</string>
     <string name="pin_hint">Enter PIN</string>

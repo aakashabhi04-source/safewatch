@@ -11,6 +11,7 @@ import app.safewatch.child.alert.SmsSender
 import app.safewatch.child.data.AlertLog
 import app.safewatch.child.data.AlertRecord
 import app.safewatch.child.data.Prefs
+import app.safewatch.child.sync.AlertUpload
 import java.util.Date
 
 /**
@@ -59,9 +60,17 @@ class MonitorService : NotificationListenerService() {
             sent = SmsSender.send(this, prefs.parentNumber, AlertPolicy.smsText(
                 prefs.childName, msg.app, msg.sender, result.categoryLabel, priority, msg.text, time))
         }
-        log.add(AlertRecord(System.currentTimeMillis(), msg.app, msg.sender, msg.text, result.categoryLabel,
+        val now = System.currentTimeMillis()
+        log.add(AlertRecord(now, msg.app, msg.sender, msg.text, result.categoryLabel,
             priority.name, result.score, result.reasons, sent))
         Log.i(SafeWatchApp.TAG, "Flagged ${result.category} ($priority) from ${msg.app}: $decision, sms=$sent")
+
+        // Linked to the parent app: send the flagged alert there too (queued if offline).
+        if (prefs.isLinked && app.sync.isEnabled) {
+            val upload = AlertUpload(msg.text, result.category, result.score, priority.name, result.reasons,
+                result.source, msg.app, msg.sender, now)
+            app.syncWorker.execute { app.sync.upload(upload) }
+        }
     }
 
     companion object {

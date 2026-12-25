@@ -1,0 +1,7 @@
+{
+  "editor.formatOnSave": false,
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "deno.enablePaths": ["supabase/functions"],
+  "files.exclude": { "dist*": true, "android/**/build": true, "android/.gradle": true },
+  "tailwindCSS.experimental.classRegex": [["cn\\(([^)]*)\\)", "\"([^\"]*)\""]]
+}

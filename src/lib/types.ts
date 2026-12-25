@@ -13,14 +13,21 @@ export interface Alert {
   source: "model" | "rule";
   review_status: ReviewStatus;
   is_demo: boolean;
+  /** set for alerts sent by a linked child phone */
+  app?: string | null;
+  sender?: string | null;
+  device_id?: string | null;
 }
-export type NewAlert = Omit<Alert, "id" | "created_at" | "review_status"> & { created_at?: string; review_status?: ReviewStatus };
+export type NewAlert = Omit<Alert, "id" | "created_at" | "review_status" | "app" | "sender" | "device_id"> & { created_at?: string; review_status?: ReviewStatus };
 
 export type AuditAction =
   | "sign in" | "alert created" | "review changed" | "alert deleted" | "retention purge"
-  | "settings changed" | "all data deleted";
+  | "settings changed" | "all data deleted" | "phone linked" | "phone removed" | "phone alert received";
 
 export interface AuditEntry { id: string; created_at: string; action: AuditAction; alert_id: string | null }
+export interface Device {
+  id: string; name: string; created_at: string; paired_at: string | null; last_seen_at: string | null;
+}
 export interface Settings { retention_days: number; threshold: number }
 export interface SafeCount { date: string; count: number }
 export interface AppUser { id: string; email?: string; name?: string }
@@ -56,6 +63,16 @@ export interface Backend {
   getSettings(): Promise<Settings | null>;
   saveSettings(s: Settings): Promise<void>;
   deleteAllData(): Promise<void>;
+
+  /* Linked child phones (online backends only) */
+  devices?: {
+    list(): Promise<Device[]>;
+    /** one-time 6-digit code, valid 10 minutes */
+    createPairingCode(name: string): Promise<string>;
+    remove(id: string): Promise<void>;
+  };
+  /** live updates: called when alerts change on the server; returns an unsubscribe function */
+  subscribeAlerts?(cb: () => void): () => void;
 }
 
 export const DEFAULT_SETTINGS: Settings = { retention_days: 30, threshold: 0.74 };

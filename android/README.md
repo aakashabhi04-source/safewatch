@@ -13,18 +13,47 @@ checks each message on the phone with the same detector as the web app, and send
 | When to text the parent (minimum priority, repeat grouping, 6 per hour cap) | `app/.../alert/AlertPolicy.kt` |
 | Sending the SMS | `app/.../alert/SmsSender.kt` |
 | Setup, PIN lock, status screen | `app/.../ui/` |
+| Linking with the parent app, alert upload, offline queue | `app/.../sync/` |
 
 The model is `public/model.json` converted to a compact binary by `scripts/model-to-bin.mjs`
 (81,407 features). `EngineTest` checks the Kotlin port against scikit-learn on the 6,901-tweet test set.
 
 ## Privacy and safety rules
 
-- Safe messages are dropped straight away: never stored, never sent.
+- Safe messages are dropped straight away: never stored, never sent, never uploaded.
 - Flagged messages are kept on the phone as an excerpt of at most 280 characters for 30 days.
 - The SMS holds the category, app, sender, time and a short quote (90 characters).
 - The app shows a "SafeWatch is active" notification, and setup asks the parent to confirm the
   child knows it is installed. Settings are behind a parent PIN.
 - It cannot read messages on iPhones; Apple does not allow it.
+
+## Parent app sync
+
+Optionally, the phone can also send flagged alerts to the parent web app (Supabase). SMS alerts
+keep working either way.
+
+- **Linking:** in the parent app, make a 6-digit code (valid 10 minutes). On the phone, unlock with
+  the PIN, tap **Link with code** under *Parent app* and enter it. The phone receives a device token
+  (stored in private app storage, never logged) and calls only the `pair_device`, `report_alert` and
+  `device_status` functions from `supabase/migrations/20261225000000_child_devices.sql`.
+- **What is sent:** only flagged messages: category, priority, score, reasons, app, sender, time and
+  an excerpt of at most 280 characters. Safe messages are never uploaded or queued.
+- **Offline:** failed uploads wait in a queue on the phone (at most 200) and are retried after the next
+  successful upload and whenever the app is opened.
+- **Removing:** if the parent removes the phone in their app, the phone notices on the next upload or
+  when the app is opened, and unlinks itself. **Unlink** on the phone forgets the link locally.
+
+The server is set at build time. Without it the app shows "Online sync isn't set up in this build"
+and works with SMS only.
+
+| Gradle property or environment variable | Value |
+| --- | --- |
+| `SAFEWATCH_SUPABASE_URL` | Project URL, e.g. `https://abcd.supabase.co` |
+| `SAFEWATCH_SUPABASE_ANON_KEY` | The project's public anon key |
+
+For example `gradle -p android :app:assembleDebug -PSAFEWATCH_SUPABASE_URL=... -PSAFEWATCH_SUPABASE_ANON_KEY=...`,
+or put both lines in `~/.gradle/gradle.properties`. In CI, pass them as environment variables from
+repository secrets. The URL must be `https://` (Android blocks plain HTTP).
 
 ## Limits
 

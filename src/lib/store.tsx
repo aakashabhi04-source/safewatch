@@ -84,6 +84,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })();
   }, [user, loadAll]);
 
+  // Alerts from a linked child phone arrive on the server: refresh when they do.
+  useEffect(() => {
+    if (!user || !backend.subscribeAlerts) return;
+    return backend.subscribeAlerts(() => { loadAll().catch(() => {}); });
+  }, [user, loadAll]);
+
   async function purge(days: number) {
     const cutoff = new Date(Date.now() - days * 86400e3).toISOString();
     const n = await backend.purgeBefore(cutoff);

@@ -102,7 +102,7 @@ export default function Dashboard() {
                       <span className="ml-auto text-xs text-muted-foreground">{formatTime(a.created_at)}</span>
                     </div>
                     <p className="line-clamp-2 text-sm">{a.excerpt}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{CATEGORY_LABELS[a.category]} · risk {pct(a.score)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{CATEGORY_LABELS[a.category] ?? a.category} · risk {pct(a.score)}{a.app ? ` · ${a.app}${a.sender ? `, ${a.sender}` : ""}` : ""}</p>
                   </a>
                 </li>
               ))}
@@ -115,7 +115,7 @@ export default function Dashboard() {
                   <TR key={a.id}>
                     <TD className="whitespace-nowrap text-muted-foreground">{formatTime(a.created_at)}</TD>
                     <TD className="max-w-[18rem]"><span className="line-clamp-2">{a.excerpt}</span>{a.is_demo && <Badge variant="demo" className="mt-1">Demo</Badge>}</TD>
-                    <TD>{CATEGORY_LABELS[a.category]}</TD>
+                    <TD>{CATEGORY_LABELS[a.category] ?? a.category}{a.app && <span className="block text-xs text-muted-foreground">{a.app}{a.sender ? `, ${a.sender}` : ""}</span>}</TD>
                     <TD className="font-semibold tabular-nums">{pct(a.score)}</TD>
                     <TD><PriorityBadge p={a.priority} /></TD>
                     <TD><ReviewBadge s={a.review_status} /></TD>

@@ -3,6 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Parent app sync (Supabase). Set as Gradle properties (-P or ~/.gradle/gradle.properties) or
+// environment variables. Left empty, the app works with SMS alerts only.
+fun syncSetting(name: String): String =
+    (project.findProperty(name)?.toString() ?: System.getenv(name) ?: "").trim().replace("\"", "")
+
 android {
     namespace = "app.safewatch.child"
     compileSdk = 34
@@ -13,6 +18,9 @@ android {
         targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+
+        buildConfigField("String", "SUPABASE_URL", "\"${syncSetting("SAFEWATCH_SUPABASE_URL").trimEnd('/')}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${syncSetting("SAFEWATCH_SUPABASE_ANON_KEY")}\"")
     }
 
     signingConfigs {

@@ -32,6 +32,24 @@ class Prefs(context: Context) {
 
     val isConfigured: Boolean get() = parentNumber.isNotEmpty() && sp.contains("pin_hash")
 
+    /** Token from linking with the parent app. Secret: never log or display it. */
+    val deviceToken: String get() = sp.getString("device_token", "") ?: ""
+
+    /** The name the parent app knows this phone by. */
+    var linkedName: String
+        get() = sp.getString("linked_name", "") ?: ""
+        set(v) = sp.edit().putString("linked_name", v.trim()).apply()
+
+    val isLinked: Boolean get() = deviceToken.isNotEmpty()
+
+    fun setLink(token: String, name: String) {
+        sp.edit().putString("device_token", token).putString("linked_name", name.trim()).apply()
+    }
+
+    fun clearLink() {
+        sp.edit().remove("device_token").remove("linked_name").apply()
+    }
+
     fun setPin(pin: String) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }.toHex()
         sp.edit().putString("pin_salt", salt).putString("pin_hash", hash(pin, salt)).apply()

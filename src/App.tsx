@@ -12,6 +12,7 @@ import Guidance from "@/pages/Guidance";
 import Audit from "@/pages/Audit";
 import Settings from "@/pages/Settings";
 import ModelInfo from "@/pages/ModelInfo";
+import ChildPhones from "@/pages/ChildPhones";
 
 function Shell() {
   const { user, authChecked, error } = useStore();
@@ -33,6 +34,7 @@ function Shell() {
       case "audit": return <Audit />;
       case "parent-settings": return <Settings />;
       case "model-info": return <ModelInfo />;
+      case "child-phones": return <ChildPhones />;
       default: return <Dashboard />;
     }
   })();

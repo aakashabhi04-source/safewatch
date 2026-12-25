@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { BookOpen, Cpu, LayoutDashboard, LogOut, Menu, MessageSquareText, ScrollText, Settings2, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { BookOpen, Cpu, Smartphone, LayoutDashboard, LogOut, Menu, MessageSquareText, ScrollText, Settings2, ShieldCheck, TriangleAlert, X } from "lucide-react";
 
 const TABS = [
   { id: "dashboard", label: "Home", icon: LayoutDashboard },
@@ -15,6 +15,7 @@ const NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "check", label: "Check a message", icon: MessageSquareText },
   { id: "guidance", label: "Safety guidance", icon: BookOpen },
+  ...(backend.devices ? [{ id: "child-phones", label: "Child phones", icon: Smartphone }] : []),
   { id: "audit", label: "Audit log", icon: ScrollText },
   { id: "parent-settings", label: "Settings", icon: Settings2 },
   { id: "model-info", label: "Model info", icon: Cpu },

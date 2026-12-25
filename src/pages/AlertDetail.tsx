@@ -31,7 +31,7 @@ export default function AlertDetail({ id }: { id: string }) {
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2"><PriorityBadge p={a.priority} /><ReviewBadge s={a.review_status} />{a.is_demo && <Badge variant="demo">Demo</Badge>}
             <span className="ml-auto text-sm text-muted-foreground">{formatTime(a.created_at)}</span></div>
-          <CardTitle className="pt-2 text-2xl">{CATEGORY_LABELS[a.category]}</CardTitle>
+          <CardTitle className="pt-2 text-2xl">{CATEGORY_LABELS[a.category] ?? a.category}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           <div className="rounded-lg border bg-muted/30 p-4"><p className="mb-1 text-xs font-semibold text-muted-foreground">Excerpt (max 280 characters)</p><Highlighted text={a.excerpt} reasons={a.reasons} /></div>
@@ -39,7 +39,7 @@ export default function AlertDetail({ id }: { id: string }) {
             <div><dt className="text-muted-foreground">Risk score</dt><dd className="text-xl font-bold">{pct(a.score)}</dd></div>
             <div><dt className="text-muted-foreground">Priority</dt><dd className="font-semibold">{a.priority}</dd></div>
             <div><dt className="text-muted-foreground">Source</dt><dd className="font-semibold">{a.source === "rule" ? "Safety phrase rule" : "AI model"}</dd></div>
-            <div><dt className="text-muted-foreground">Category</dt><dd className="font-semibold">{CATEGORY_LABELS[a.category]}</dd></div>
+            <div><dt className="text-muted-foreground">{a.app ? "From" : "Category"}</dt><dd className="font-semibold">{a.app ? `${a.app}${a.sender ? `, ${a.sender}` : ""}` : CATEGORY_LABELS[a.category]}</dd></div>
           </dl>
           <div><p className="mb-2 text-sm font-semibold">Reason words</p><ReasonChips reasons={a.reasons} /></div>
           <div>
@@ -52,7 +52,7 @@ export default function AlertDetail({ id }: { id: string }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t pt-4">
-            <a href={`#guidance`} className="text-sm font-semibold text-primary underline-offset-2 hover:underline">Safety guidance for {CATEGORY_GROUP[a.category].replace("-", " ")}</a>
+            <a href={`#guidance`} className="text-sm font-semibold text-primary underline-offset-2 hover:underline">Safety guidance for {(CATEGORY_GROUP[a.category] ?? "this alert").replace("-", " ")}</a>
             <div className="ml-auto flex gap-2">
               {confirmDel ? (
                 <>

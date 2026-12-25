@@ -61,6 +61,30 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical">
                 <TextView style="@style/Text.Section" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/cloud_title" />
+                <TextView android:id="@+id/cloudText" style="@style/Text.Body"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" />
+                <LinearLayout android:id="@+id/cloudButtons" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cloudLink" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/cloud_link" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cloudUnlink" style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:text="@string/cloud_unlink" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content"
                     android:layout_height="wrap_content" android:text="@string/recent_title" />
                 <LinearLayout android:id="@+id/alerts" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:orientation="vertical"
@@ -68,7 +92,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <TextView style="@style/Text.Body" android:layout_width="match_parent"
+        <TextView android:id="@+id/footer" style="@style/Text.Body" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="18dp"
             android:gravity="center" android:textSize="12sp" android:text="@string/footer" />
     </LinearLayout>

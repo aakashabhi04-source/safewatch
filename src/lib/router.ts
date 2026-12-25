@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 /** Tiny hash router using plain #names (e.g. #check, #alert-abc123). */
 export type Route = { name: string; param?: string };
-const ROUTES = ["dashboard", "check", "guidance", "audit", "parent-settings", "model-info"];
+const ROUTES = ["dashboard", "check", "guidance", "audit", "parent-settings", "model-info", "child-phones"];
 
 export function parse(hash: string): Route {
   const h = hash.replace(/^#/, "");
