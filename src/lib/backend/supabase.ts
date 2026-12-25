@@ -14,9 +14,10 @@ export function createBackend(): Backend {
   const toUser = (u: { id: string; email?: string } | null | undefined): AppUser | null =>
     u ? { id: u.id, email: u.email } : null;
   const uid = async () => {
-    const { data } = await sb.auth.getUser();
-    if (!data.user) throw new Error("Not signed in");
-    return data.user.id;
+    // getSession reads the saved session, so this also works offline.
+    const { data } = await sb.auth.getSession();
+    if (!data.session?.user) throw new Error("Not signed in");
+    return data.session.user.id;
   };
   const check = <T,>(r: { data: T; error: unknown }) => {
     if (r.error) throw r.error;

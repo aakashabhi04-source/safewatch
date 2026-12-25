@@ -137,3 +137,14 @@ grant execute on function public.device_status(text) to anon, authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.alerts;
 exception when duplicate_object then null; when undefined_object then null; end $$;
+
+-- Child app: the parent's detection settings, so the phone uses the same threshold and retention.
+-- Returns null for an unknown token; defaults when the parent has not changed them.
+create or replace function public.device_settings(p_token text)
+returns json language sql security definer set search_path = public, extensions as $$
+  select json_build_object('threshold', coalesce(s.threshold, 0.74), 'retention_days', coalesce(s.retention_days, 30))
+    from public.devices d left join public.settings s on s.user_id = d.user_id
+   where d.token_hash = encode(digest(p_token, 'sha256'), 'hex');
+$$;
+revoke all on function public.device_settings(text) from public;
+grant execute on function public.device_settings(text) to anon, authenticated;

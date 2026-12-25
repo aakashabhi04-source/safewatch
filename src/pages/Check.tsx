@@ -1,3 +1,4 @@
+import { backend } from "@/lib/backend";
 import { useState } from "react";
 import { CheckCircle2, Loader2, ShieldAlert } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -21,7 +22,7 @@ export default function Check() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [res, setRes] = useState<{ result: AnalysisResult; alert: Alert | null; text: string } | null>(null);
+  const [res, setRes] = useState<{ result: AnalysisResult; alert: Alert | null; queued?: boolean; text: string } | null>(null);
 
   async function run(e: React.FormEvent) {
     e.preventDefault();
@@ -38,7 +39,7 @@ export default function Check() {
   const r = res?.result;
   return (
     <div>
-      <PageTitle title="Check a message" sub="Paste a message your child received or sent. The AI runs on this device, so the text is never sent to another server." />
+      <PageTitle title="Check a message" sub="Paste a message your child received or sent. The check runs on this device. Safe messages are never stored or uploaded; if a message is flagged, only a short excerpt is saved to your private account for review." />
       <div className="grid gap-5 xl:grid-cols-2">
         <Card>
           <CardContent className="p-5">
@@ -76,7 +77,9 @@ export default function Check() {
               {r.flagged ? <ShieldAlert className="h-8 w-8 text-high" /> : <CheckCircle2 className="h-8 w-8 text-low" />}
               <div>
                 <p className={`text-2xl font-bold ${r.flagged ? "text-red-800" : "text-green-800"}`}>{r.flagged ? "Flagged" : "Safe"}</p>
-                <p className="text-sm">{r.flagged ? (res!.alert ? "Saved as an alert for review." : "") : "Not stored. Today's safe count went up by one."}</p>
+                <p className="text-sm">{res!.queued
+                  ? (r.flagged ? "You're offline. This alert will be saved for review as soon as you're back online." : "Not stored. Today's safe count will update when you're back online.")
+                  : r.flagged ? (res!.alert ? "Saved as an alert for review." : "") : "Not stored. Today's safe count went up by one."}</p>
               </div>
               <div className="ml-auto"><PriorityBadge p={r.priority} /></div>
             </div>

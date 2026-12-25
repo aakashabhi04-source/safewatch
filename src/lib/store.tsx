@@ -3,7 +3,7 @@ import { backend } from "./backend";
 import { analyse, excerpt, type AnalysisResult } from "./engine";
 import { demoAlerts } from "./demo";
 import { localDate } from "./utils";
-import type { Alert, AppUser, AuditEntry, ReviewStatus, SafeCount, Settings } from "./types";
+import type { Alert, AppUser, AuditEntry, NewAlert, ReviewStatus, SafeCount, Settings } from "./types";
 import { DEFAULT_SETTINGS } from "./types";
 
 interface Ctx {
@@ -16,7 +16,8 @@ interface Ctx {
   safeCounts: SafeCount[];
   audit: AuditEntry[];
   refresh(): Promise<void>;
-  check(text: string): Promise<{ result: AnalysisResult; alert: Alert | null }>;
+  /** queued = could not be saved yet (offline); it is saved automatically later */
+  check(text: string): Promise<{ result: AnalysisResult; alert: Alert | null; queued?: boolean }>;
   setReview(id: string, s: ReviewStatus): Promise<void>;
   deleteAlert(id: string): Promise<void>;
   saveSettings(s: Settings): Promise<void>;
@@ -97,24 +98,65 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return n;
   }
 
+  // Checks made while offline: the result is shown at once and saved here until the server is reachable.
+  const PENDING_KEY = "safewatch-pending-saves";
+  type Pending = { kind: "alert"; alert: NewAlert } | { kind: "safe"; date: string };
+  const readPending = (): Pending[] => { try { return JSON.parse(localStorage.getItem(PENDING_KEY) ?? "[]"); } catch { return []; } };
+  const writePending = (p: Pending[]) => localStorage.setItem(PENDING_KEY, JSON.stringify(p.slice(-200)));
+
+  const flushPending = useCallback(async () => {
+    let items = readPending();
+    if (!items.length || !user) return;
+    while (items.length) {
+      const item = items[0];
+      try {
+        if (item.kind === "safe") await backend.incrementSafe(item.date);
+        else { const a = await backend.createAlert(item.alert); await backend.addAudit("alert created", a.id); }
+      } catch { break; }
+      items = items.slice(1);
+      writePending(items);
+    }
+    await loadAll().catch(() => {});
+  }, [user, loadAll]);
+
+  useEffect(() => {
+    if (!user) return;
+    flushPending();
+    window.addEventListener("online", flushPending);
+    return () => window.removeEventListener("online", flushPending);
+  }, [user, flushPending]);
+
   const value = useMemo<Ctx>(() => ({
     user, authChecked, loading, error, settings, alerts, safeCounts, audit,
     refresh: loadAll,
     async check(text) {
+      // The model runs on this device, so the result never waits for the network.
       const result = analyse(text, settings.threshold);
       if (!result.flagged) {
         // Safe messages are never stored: only today's count goes up.
-        await backend.incrementSafe(localDate());
-        setSafeCounts(await backend.listSafeCounts());
-        return { result, alert: null };
+        const date = localDate();
+        try {
+          await backend.incrementSafe(date);
+          setSafeCounts(await backend.listSafeCounts());
+          return { result, alert: null };
+        } catch {
+          writePending([...readPending(), { kind: "safe", date }]);
+          return { result, alert: null, queued: true };
+        }
       }
-      const alert = await backend.createAlert({
+      const draft: NewAlert = {
         excerpt: excerpt(text), category: result.category, score: result.score,
         priority: result.priority!, reasons: result.reasons, source: result.source, is_demo: false,
-      });
-      await backend.addAudit("alert created", alert.id);
-      await loadAll();
-      return { result, alert };
+      };
+      try {
+        const alert = await backend.createAlert(draft);
+        await backend.addAudit("alert created", alert.id);
+        await loadAll();
+        return { result, alert };
+      } catch {
+        writePending([...readPending(), { kind: "alert", alert: draft }]);
+        return { result, alert: null, queued: true };
+      }
     },
     async setReview(id, s) {
       await backend.setReview(id, s);

@@ -114,23 +114,23 @@ const RULES: [CategoryKey, string[]][] = [
   ["threat", [
     "\\bi will kill you\\b", "\\bi will hurt you\\b", "\\bwatch your back\\b",
     "\\byou are dead\\b", "\\bi know where you live\\b",
-    "\\b(?:i'?ll|i will|gonna|going to|im going to) (?:kill|hurt|stab|shoot|beat|smash) (?:you|your)\\b",
-    "\\b(?:i'?ll|i will|gonna|going to) (?:find|get) you (?:after|at|outside)\\b",
-    "\\bbeat you up\\b", "\\b(?:you'?re|you are) (?:dead|gonna die)\\b", "\\bgo die\\b",
+    "\\b(?:i'?ll|i will|gonna|going to|im going to) (?:kill|hurt|stab|shoot|beat|smash) (?:you|your|u|ur)\\b",
+    "\\b(?:i'?ll|i will|gonna|going to) (?:find|get) (?:you|u) (?:after|at|outside)\\b",
+    "\\bbeat (?:you|u) up\\b", "\\b(?:you'?re|ur|you are) (?:dead|gonna die)\\b", "\\bgo die\\b",
   ]],
   ["self_harm", [
     "\\bkill myself\\b", "\\bwant to die\\b", "\\bend my life\\b", "\\bkys\\b",
     "\\bkill yourself\\b", "\\bcut myself\\b",
     "\\b" + P + " (?:want|wanna|going|gonna) (?:to )?(?:die|kill myself|end it|end my life)\\b",
     "\\bkilling myself\\b", "\\bending my life\\b", "\\bcutting myself\\b",
-    "\\bself[- ]?harm\\b", "\\bno reason to live\\b", "\\bbetter off (?:dead|without me)\\b",
+    "\\bself[- ]?harm\\b", "\\bsuicid(?:e|al)\\b", "\\bno reason to live\\b", "\\bbetter off (?:dead|without me)\\b",
   ]],
   ["grooming", [
     "\\b(?:don'?t|dont|do not) tell (?:your|ur) (?:parents|mom|mum|dad|mother|father)\\b",
     "\\b(?:our|this is our) (?:little )?secret\\b", "\\bsend me a (?:photo|pic|picture)\\b",
     "\\bare you home alone\\b", "\\bdelete (?:this|our|the) chat\\b",
     "\\bsend (?:me )?(?:a )?(?:nudes?|naked|pics? (?:of you )?without)\\b",
-    "\\bwithout (?:your )?clothes\\b", "\\bhow old are you\\b.*\\b(?:alone|meet)\\b",
+    "\\bwithout (?:your |ur )?clothes\\b", "\\bhow old are (?:you|u)\\b.*\\b(?:alone|meet)\\b",
     "\\bmeet (?:me )?(?:alone|in secret|secretly)\\b",
   ]],
 ];

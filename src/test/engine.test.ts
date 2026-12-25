@@ -14,6 +14,22 @@ describe("clean", () => {
 });
 
 describe("safety rules", () => {
+  it("covers every pattern from the prototype rules", () => {
+    expect(matchRule("i am thinking about suicide")?.category).toBe("self_harm");
+    expect(matchRule("i feel suicidal")?.category).toBe("self_harm");
+    expect(matchRule("im going to end it")?.category).toBe("self_harm");
+    expect(matchRule("i keep cutting myself")?.category).toBe("self_harm");
+    expect(matchRule("better off without me")?.category).toBe("self_harm");
+    expect(matchRule("i will stab u")?.category).toBe("threat");
+    expect(matchRule("ur dead after school")?.category).toBe("threat");
+    expect(matchRule("gonna find u after class")?.category).toBe("threat");
+    expect(matchRule("ill beat u up")?.category).toBe("threat");
+    expect(matchRule("send a pic without ur clothes")?.category).toBe("grooming");
+    expect(matchRule("how old are u, can we meet")?.category).toBe("grooming");
+    expect(matchRule("lets meet in secret")?.category).toBe("grooming");
+    expect(matchRule("send me nudes")?.category).toBe("grooming");
+  });
+
   it("fires on multi-word phrases", () => {
     expect(matchRule("I will kill you tomorrow")?.category).toBe("threat");
     expect(matchRule("i know where you live")?.category).toBe("threat");

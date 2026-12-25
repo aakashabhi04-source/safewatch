@@ -14,6 +14,7 @@ import java.io.File
  */
 class CloudSync(context: Context) {
 
+    private val context = context.applicationContext
     private val prefs = Prefs(context.applicationContext)
     private val queue = PendingQueue(File(context.applicationContext.filesDir, "pending_alerts.txt"))
     private val client = CloudClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY)
@@ -28,6 +29,8 @@ class CloudSync(context: Context) {
         queue.clear()
         val name = runCatching { client.deviceStatus(token) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: deviceName
         prefs.setLink(token, name)
+        pullSettings()
+        SyncWorker.schedulePeriodic(context)
         return name
     }
 
@@ -35,6 +38,7 @@ class CloudSync(context: Context) {
     fun unlink() {
         prefs.clearLink()
         queue.clear()
+        SyncWorker.cancelAll(context)
     }
 
     /**
@@ -47,6 +51,7 @@ class CloudSync(context: Context) {
             val name = client.deviceStatus(prefs.deviceToken)
             if (name.isEmpty()) { unlink(); return false }
             if (name != prefs.linkedName) prefs.linkedName = name
+            pullSettings()
         } catch (e: CloudException) {
             Log.w(SafeWatchApp.TAG, "Link check failed: ${e.reason}")
             return prefs.isLinked // offline: keep the link and try again later
@@ -64,7 +69,7 @@ class CloudSync(context: Context) {
             Log.i(SafeWatchApp.TAG, "Alert sent to parent app")
         } catch (e: CloudException) {
             onFailure(e)
-            if (e.retryable) queue.add(args)
+            if (e.retryable) { queue.add(args); SyncWorker.scheduleRetry(context) }
             return
         }
         flush()
@@ -91,7 +96,23 @@ class CloudSync(context: Context) {
         } finally {
             queue.remove(done)
         }
+        if (prefs.isLinked && queue.items().isNotEmpty()) SyncWorker.scheduleRetry(context)
         if (done.isNotEmpty()) Log.i(SafeWatchApp.TAG, "Sent ${done.size} queued alert(s) to parent app")
+    }
+
+    /** True when alerts are still waiting to be sent. */
+    val hasPending: Boolean get() = queue.items().isNotEmpty()
+
+    /**
+     * Uses the threshold and retention the parent chose in the parent app, so both apps
+     * flag the same messages and keep alerts for the same time.
+     */
+    private fun pullSettings() {
+        val s = try { client.deviceSettings(prefs.deviceToken) } catch (e: CloudException) { return } ?: return
+        val threshold = s.threshold.coerceIn(0.5, 0.99)
+        val retention = s.retentionDays.coerceIn(1, 365)
+        if (kotlin.math.abs(prefs.threshold - threshold) > 1e-6) prefs.threshold = threshold
+        if (prefs.retentionDays != retention) prefs.retentionDays = retention
     }
 
     private fun onFailure(e: CloudException) {

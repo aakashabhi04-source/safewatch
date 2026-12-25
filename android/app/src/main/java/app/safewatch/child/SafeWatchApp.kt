@@ -2,7 +2,9 @@ package app.safewatch.child
 
 import android.app.Application
 import android.util.Log
+import app.safewatch.child.data.Prefs
 import app.safewatch.child.sync.CloudSync
+import app.safewatch.child.sync.SyncWorker
 import app.safewatch.engine.Model
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -19,6 +21,7 @@ class SafeWatchApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (sync.isEnabled && Prefs(this).isLinked) SyncWorker.schedulePeriodic(this)
         modelFuture = worker.submit<Model> {
             val start = System.currentTimeMillis()
             assets.open("model.bin").use { Model.load(it) }.also {

@@ -20,6 +20,22 @@ class EngineTest {
         assertEquals("class of 2010", Text.clean("class of 2010"))
     }
 
+    @Test fun coversPrototypeRules() {
+        assertEquals("self_harm", Rules.match("i am thinking about suicide")?.category)
+        assertEquals("self_harm", Rules.match("i feel suicidal")?.category)
+        assertEquals("self_harm", Rules.match("im going to end it")?.category)
+        assertEquals("self_harm", Rules.match("i keep cutting myself")?.category)
+        assertEquals("self_harm", Rules.match("better off without me")?.category)
+        assertEquals("threat", Rules.match("i will stab u")?.category)
+        assertEquals("threat", Rules.match("ur dead after school")?.category)
+        assertEquals("threat", Rules.match("gonna find u after class")?.category)
+        assertEquals("threat", Rules.match("ill beat u up")?.category)
+        assertEquals("grooming", Rules.match("send a pic without ur clothes")?.category)
+        assertEquals("grooming", Rules.match("how old are u, can we meet")?.category)
+        assertEquals("grooming", Rules.match("lets meet in secret")?.category)
+        assertEquals("grooming", Rules.match("send me nudes")?.category)
+    }
+
     @Test fun safetyRules() {
         assertEquals("threat", Rules.match("I will kill you tomorrow")?.category)
         assertEquals("self_harm", Rules.match("i just want to die")?.category)

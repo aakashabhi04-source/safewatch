@@ -37,6 +37,14 @@ class CloudClient(baseUrl: String, private val anonKey: String) {
     fun deviceStatus(token: String): String =
         text(call("device_status", Json.obj("p_token" to Json.quote(token))))
 
+    /** The parent's detection settings, or null if the server doesn't know this phone. */
+    fun deviceSettings(token: String): DeviceSettings? {
+        val body = call("device_settings", Json.obj("p_token" to Json.quote(token))).trim()
+        if (body.isEmpty() || body == "null") return null
+        val o = runCatching { JSONObject(body) }.getOrNull() ?: return null
+        return DeviceSettings(o.optDouble("threshold", 0.74), o.optInt("retention_days", 30))
+    }
+
     private fun text(body: String): String = Json.unquote(body) ?: body.trim()
 
     private fun call(function: String, body: String): String {
@@ -91,6 +99,9 @@ class CloudClient(baseUrl: String, private val anonKey: String) {
 
     companion object { private const val TIMEOUT_MS = 15_000 }
 }
+
+/** Settings chosen by the parent in the parent app. */
+data class DeviceSettings(val threshold: Double, val retentionDays: Int)
 
 /** A failed call. The message never contains the device token. */
 class CloudException(val reason: Reason, message: String) : Exception(message) {
