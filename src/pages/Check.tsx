@@ -97,7 +97,7 @@ export default function Check() {
                 <ReasonChips reasons={r.reasons} />
               </div>
               <div className="rounded-lg border bg-muted/30 p-3 text-sm"><Highlighted text={res!.text} reasons={r.reasons} /></div>
-              {r.source === "rule" && <p className="text-xs text-muted-foreground">A safety phrase for {r.categoryLabel.toLowerCase()} matched, so this is always High priority. The risk score shown is the bullying model's score.</p>}
+              {r.source === "rule" && <p className="text-xs text-muted-foreground">A safety phrase for {r.categoryLabel.toLowerCase()} matched. {r.category === "harassment" ? "Harassment phrases are Medium priority, or High when the model's score is also high." : "Threat, self-harm and grooming phrases are always High priority."} The risk score shown is the bullying model's score.</p>}
               {res!.alert && (
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => (location.hash = "alert-" + res!.alert!.id)}>Review this alert</Button>

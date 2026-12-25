@@ -15,6 +15,8 @@ interface Ctx {
   alerts: Alert[];
   safeCounts: SafeCount[];
   audit: AuditEntry[];
+  /** true while showing the copy saved on this device because the server can't be reached */
+  offline: boolean;
   refresh(): Promise<void>;
   /** queued = could not be saved yet (offline); it is saved automatically later */
   check(text: string): Promise<{ result: AnalysisResult; alert: Alert | null; queued?: boolean }>;
@@ -41,6 +43,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [safeCounts, setSafeCounts] = useState<SafeCount[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const started = useRef<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const again = () => setRetry((n) => n + 1);
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, []);
+
+  // Last data loaded from the server, kept on this device so the app still opens offline (read-only).
+  const cacheKey = (id: string) => "safewatch-cache-" + id;
+  const saveCache = (id: string, data: object) => {
+    if (backend.kind !== "supabase") return;
+    try { localStorage.setItem(cacheKey(id), JSON.stringify({ ...JSON.parse(localStorage.getItem(cacheKey(id)) ?? "{}"), ...data })); } catch { /* full */ }
+  };
+  const readCache = (id: string): { alerts?: Alert[]; safeCounts?: SafeCount[]; audit?: AuditEntry[]; settings?: Settings } | null => {
+    try { return JSON.parse(localStorage.getItem(cacheKey(id)) ?? "null"); } catch { return null; }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -53,7 +72,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const loadAll = useCallback(async () => {
     const [a, s, l] = await Promise.all([backend.listAlerts(), backend.listSafeCounts(), backend.listAudit()]);
-    setAlerts(a); setSafeCounts(s); setAudit(l);
+    setAlerts(a); setSafeCounts(s); setAudit(l); setOffline(false);
+    const u = await backend.currentUser().catch(() => null);
+    if (u) saveCache(u.id, { alerts: a, safeCounts: s, audit: l });
   }, []);
 
   /** Runs once per sign-in: first-run setup + demo seed, sign-in audit, retention purge. */
@@ -71,6 +92,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           for (const d of demoAlerts()) await backend.createAlert(d);
         }
         setSettings(s);
+        saveCache(user.id, { settings: s });
         const key = "safewatch-signin-" + user.id;
         let logged = false;
         try { logged = sessionStorage.getItem(key) === "1"; sessionStorage.setItem(key, "1"); } catch { /* ignore */ }
@@ -78,12 +100,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await purge(s.retention_days);
         await loadAll();
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        const cached = readCache(user.id);
+        if (cached && (!navigator.onLine || /fetch|network|load failed/i.test(String(e)))) {
+          // Offline: show the copy from this device and try again when the connection returns.
+          if (cached.settings) setSettings(cached.settings);
+          setAlerts(cached.alerts ?? []); setSafeCounts(cached.safeCounts ?? []); setAudit(cached.audit ?? []);
+          setOffline(true);
+          started.current = null;
+        } else setError(e instanceof Error ? e.message : String(e));
       } finally {
         setLoading(false);
       }
     })();
-  }, [user, loadAll]);
+  }, [user, loadAll, retry]);
 
   // A phone app in the background misses live updates: catch up when it comes back.
   useEffect(() => {
@@ -136,7 +165,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [user, flushPending]);
 
   const value = useMemo<Ctx>(() => ({
-    user, authChecked, loading, error, settings, alerts, safeCounts, audit,
+    user, authChecked, loading, error, settings, alerts, safeCounts, audit, offline,
     refresh: loadAll,
     async check(text) {
       // The model runs on this device, so the result never waits for the network.
@@ -192,11 +221,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await loadAll();
     },
     async signOut() {
+      if (user) try { localStorage.removeItem(cacheKey(user.id)); } catch { /* ignore */ }
       await backend.signOut();
       started.current = null;
       setUser(null); setAlerts([]); setAudit([]); setSafeCounts([]);
     },
-  }), [user, authChecked, loading, error, settings, alerts, safeCounts, audit, loadAll]);
+  }), [user, authChecked, loading, error, settings, alerts, safeCounts, audit, offline, loadAll]);
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

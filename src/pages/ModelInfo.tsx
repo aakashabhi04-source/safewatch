@@ -21,7 +21,7 @@ const LIMITS = [
   "Trained and tested on English tweets only (Kaggle cyberbullying dataset, 46,001 tweets after removing duplicates).",
   "Not tested on Tamil, Tanglish or other Indian languages and code-mixed text.",
   "No sarcasm detection: friendly teasing can be flagged and polite-sounding bullying can be missed.",
-  "The threat, self-harm and grooming phrase rules were not measured for recall: the dataset has no such examples. They fired on 0 safe test tweets.",
+  "The threat, self-harm and grooming phrase rules were not measured for recall: the dataset has no such examples. They fired on 0 safe test tweets; the harassment phrases fired on 1.",
   "About 1 in 5 normal messages is still flagged (21% false-positive rate), so every alert needs an adult's review.",
 ];
 
@@ -69,7 +69,8 @@ export default function ModelInfo() {
           <CardContent>
             <ol className="list-decimal space-y-2 pl-5 text-sm">
               <li><b>Text cleaning:</b> lowercase, URLs and @mentions replaced, leetspeak normalised (3→e, 1→i, 0→o, @→a, $→s), repeated letters squashed, slang expanded.</li>
-              <li><b>Safety phrase rules:</b> multi-word phrases for threats, self-harm and grooming. Any match is High priority.</li>
+              <li><b>Safety phrase rules:</b> multi-word phrases for threats, self-harm and grooming (always High priority), and for common insults such as "everyone hates you" (Medium, or High if the model agrees).</li>
+              <li><b>Short insults:</b> a message of 8 words or fewer is only given an identity label (age, ethnicity, gender, religion) if it contains identity words; otherwise it is general harassment.</li>
               <li><b>Classifier:</b> logistic regression on TF-IDF features (81,407 words and word pairs) over 6 classes.</li>
               <li><b>Risk score</b> = 1 − P(not bullying). Flag at ≥ 0.74; High ≥ 0.90, Medium ≥ 0.80, else Low.</li>
               <li>Every check runs on the device, in the browser or in the child app. Safe messages are never sent anywhere; only flagged excerpts are saved to the parent's private account.</li>

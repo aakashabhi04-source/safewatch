@@ -22,7 +22,7 @@ const NAV = [
 ];
 
 export function Layout({ route, engine, children }: { route: string; engine: string; children: ReactNode }) {
-  const { user, signOut } = useStore();
+  const { user, signOut, offline } = useStore();
   const [open, setOpen] = useState(false);
   const active = route === "alert" ? "dashboard" : route;
   const nav = (
@@ -60,6 +60,13 @@ export function Layout({ route, engine, children }: { route: string; engine: str
             <TriangleAlert className="h-4 w-4 shrink-0" /> AI can be wrong. Every alert must be reviewed by an adult.
           </p>
         </div>
+        {offline && (
+          <div className="border-t bg-slate-100">
+            <p className="mx-auto max-w-[1240px] px-4 py-1.5 text-xs text-slate-700 sm:text-sm">
+              You're offline. Showing alerts saved on this device; new alerts appear when you're back online.
+            </p>
+          </div>
+        )}
       </header>
       <div className="mx-auto flex max-w-[1240px] gap-6 px-4 py-6">
         <aside className="hidden w-56 shrink-0 lg:block"><div className="sticky top-32">{nav}</div></aside>

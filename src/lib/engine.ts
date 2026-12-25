@@ -175,14 +175,19 @@ export const IDENTITY_CUES: Record<string, Set<string>> = {
 
 /** Below this share of the bullying probability, an identity label must be backed by identity words. */
 export const CONFIDENT_SHARE = 0.6;
+/** Messages this short carry no topic context, so an identity label always needs identity words
+ *  ("you are an idiot" is general harassment, not religion). Costs 0.5 pt category accuracy on the test set. */
+export const SHORT_MESSAGE_TOKENS = 8;
 
 export function chooseCategory(classes: string[], p: number[], toks: string[]): string {
   const ranked = classes.map((c, k) => [c, p[k]] as const).filter(([c]) => c !== "not_cyberbullying")
     .sort((a, b) => b[1] - a[1]);
   const total = ranked.reduce((sum, [, v]) => sum + v, 0) || 1;
   const [top, topP] = ranked[0];
-  if (!IDENTITY_CUES[top] || topP / total >= CONFIDENT_SHARE) return top;
   const words = new Set(toks);
+  const hasCue = (c: string) => [...IDENTITY_CUES[c]].some((w) => words.has(w));
+  if (!IDENTITY_CUES[top]) return top;
+  if (topP / total >= CONFIDENT_SHARE && (toks.length > SHORT_MESSAGE_TOKENS || hasCue(top))) return top;
   for (const [c] of ranked) {
     const cues = IDENTITY_CUES[c];
     if (!cues) return c; // other_cyberbullying

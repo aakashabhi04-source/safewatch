@@ -16,8 +16,20 @@ export function createBackend(): Backend {
   const uid = async () => {
     // getSession reads the saved session, so this also works offline.
     const { data } = await sb.auth.getSession();
-    if (!data.session?.user) throw new Error("Not signed in");
-    return data.session.user.id;
+    const user = data.session?.user ?? savedUser();
+    if (!user) throw new Error("Not signed in");
+    return user.id;
+  };
+  let signingOut = false;
+  /** The user from the session supabase-js keeps in localStorage, even if its token has expired. */
+  const savedUser = (): AppUser | null => {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)!;
+        if (k.startsWith("sb-") && k.endsWith("-auth-token")) return toUser(JSON.parse(localStorage.getItem(k)!).user);
+      }
+    } catch { /* ignore */ }
+    return null;
   };
   const check = <T,>(r: { data: T; error: unknown }) => {
     if (r.error) throw r.error;
@@ -29,10 +41,15 @@ export function createBackend(): Backend {
     passwordAuth: true,
     async currentUser() {
       const { data } = await sb.auth.getSession();
-      return toUser(data.session?.user);
+      // Offline with an expired session the token can't be refreshed: stay signed in on the saved
+      // session (data is then read from this device) and refresh once the connection is back.
+      return toUser(data.session?.user) ?? (navigator.onLine ? null : savedUser());
     },
     onAuthChange(cb) {
-      const { data } = sb.auth.onAuthStateChange((_e, s) => cb(toUser(s?.user)));
+      const { data } = sb.auth.onAuthStateChange((event, s) => {
+        if (!s && event === "SIGNED_OUT" && !signingOut && !navigator.onLine) return; // failed refresh while offline
+        cb(toUser(s?.user));
+      });
       return () => data.subscription.unsubscribe();
     },
     async signIn(email, password) {
@@ -50,7 +67,10 @@ export function createBackend(): Backend {
       const { error } = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo } });
       if (error) throw error;
     },
-    async signOut() { await sb.auth.signOut(); },
+    async signOut() {
+      signingOut = true;
+      try { await sb.auth.signOut(); } finally { signingOut = false; }
+    },
 
     async listAlerts() {
       return check(await sb.from("alerts").select("*").order("created_at", { ascending: false })) as Alert[];

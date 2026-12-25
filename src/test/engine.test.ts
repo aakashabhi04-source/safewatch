@@ -74,6 +74,14 @@ describe("classifier", () => {
     expect(ok.flagged).toBe(false);
     expect(ok.priority).toBeNull();
   });
+  it("gives short generic insults no identity label", () => {
+    for (const t of ["You are an idiot", "You are so dumb and useless"]) {
+      const r = analyse(t, 0.5);
+      if (r.flagged) expect(r.category, t).toBe("harassment");
+    }
+    expect(analyse("girls are so dumb").category).toBe("identity_gender");
+    expect(analyse("stupid muslim").category).toBe("identity_religion");
+  });
   it("labels a plain insult as harassment, not an identity class", () => {
     const r = analyse("nobody likes you, you are a pathetic loser and an idiot");
     expect(r.flagged).toBe(true);

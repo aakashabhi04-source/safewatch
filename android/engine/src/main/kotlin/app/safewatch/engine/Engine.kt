@@ -150,13 +150,16 @@ class Model(
 
         /** Same rule as chooseCategory in src/lib/engine.ts: identity labels need identity words. */
         const val CONFIDENT_SHARE = 0.6
+        const val SHORT_MESSAGE_TOKENS = 8
 
         fun chooseCategory(classes: List<String>, p: DoubleArray, toks: List<String>): String {
             val words = toks.toSet()
             val ranked = classes.indices.filter { classes[it] != "not_cyberbullying" }.sortedByDescending { p[it] }
             val total = ranked.sumOf { p[it] }.takeIf { it > 0 } ?: 1.0
             val top = ranked.first()
-            if (IDENTITY_CUES[classes[top]] == null || p[top] / total >= CONFIDENT_SHARE) return classes[top]
+            val topCues = IDENTITY_CUES[classes[top]] ?: return classes[top]
+            // Short messages carry no topic context: an identity label always needs identity words.
+            if (p[top] / total >= CONFIDENT_SHARE && (toks.size > SHORT_MESSAGE_TOKENS || topCues.any { it in words })) return classes[top]
             for (k in ranked) {
                 val cues = IDENTITY_CUES[classes[k]] ?: return classes[k]
                 if (cues.any { it in words }) return classes[k]

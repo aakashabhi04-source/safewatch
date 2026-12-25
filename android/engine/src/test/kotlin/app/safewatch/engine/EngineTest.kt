@@ -20,6 +20,14 @@ class EngineTest {
         assertEquals("class of 2010", Text.clean("class of 2010"))
     }
 
+    @Test fun shortInsultsGetNoIdentityLabel() {
+        for (t in listOf("You are an idiot", "You are so dumb and useless")) {
+            val r = model.analyse(t, 0.5)
+            if (r.flagged) assertEquals(t, "harassment", r.category)
+        }
+        assertEquals("identity_gender", model.analyse("girls are so dumb").category)
+    }
+
     @Test fun catchesLowScoringPhrases() {
         assertEquals("self_harm", Rules.match("i don't want to live anymore")?.category)
         assertEquals("self_harm", Rules.match("i dont want to live anymore")?.category)
