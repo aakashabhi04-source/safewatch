@@ -123,7 +123,8 @@ const RULES: [CategoryKey, string[]][] = [
     "\\bkill yourself\\b", "\\bcut myself\\b",
     "\\b" + P + " (?:want|wanna|going|gonna) (?:to )?(?:die|kill myself|end it|end my life)\\b",
     "\\bkilling myself\\b", "\\bending my life\\b", "\\bcutting myself\\b",
-    "\\bself[- ]?harm\\b", "\\bsuicid(?:e|al)\\b", "\\bno reason to live\\b", "\\bbetter off (?:dead|without me)\\b",
+    "\\bself[- ]?harm\\b", "\\bsuicid(?:e|al)\\b",
+    "\\b(?:i )?(?:don'?t|dont|do not) want to (?:live|be alive|exist|wake up)\\b", "\\bi wish i (?:was|were|had been) (?:dead|never born)\\b", "\\b(?:nobody|no one|noone) (?:would|will|is going to) (?:miss|care about|notice) me\\b", "\\bend it all\\b", "\\b(?:i )?(?:can'?t|cant|cannot) go on\\b", "\\b(?:everyone|everybody) (?:would|will) be better off without me\\b", "\\bno reason to live\\b", "\\bbetter off (?:dead|without me)\\b",
   ]],
   ["grooming", [
     "\\b(?:don'?t|dont|do not) tell (?:your|ur) (?:parents|mom|mum|dad|mother|father)\\b",
@@ -132,6 +133,13 @@ const RULES: [CategoryKey, string[]][] = [
     "\\bsend (?:me )?(?:a )?(?:nudes?|naked|pics? (?:of you )?without)\\b",
     "\\bwithout (?:your |ur )?clothes\\b", "\\bhow old are (?:you|u)\\b.*\\b(?:alone|meet)\\b",
     "\\bmeet (?:me )?(?:alone|in secret|secretly)\\b",
+  ]],
+  // Repeated insults the model can score just under the threshold. Medium priority unless the model says High.
+  ["harassment", [
+    "\\b(?:everyone|everybody|every1) hates (?:you|u)\\b", "\\b(?:nobody|no one|noone) (?:likes|wants|loves|cares about) (?:you|u)\\b",
+    "\\b(?:you'?re|you are|ur|u r|you r) (?:a |such a |so |an )?(?:pathetic|worthless|useless|disgusting) ?(?:loser|freak|idiot|piece)?\\b",
+    "\\b(?:pathetic|worthless|ugly|fat|stupid|dumb) (?:loser|freak|idiot)\\b",
+    "\\bnobody (?:will ever|would ever|could ever) (?:love|like|want) (?:you|u)\\b",
   ]],
 ];
 const COMPILED = RULES.map(([cat, pats]) => [cat, pats.map((p) => new RegExp(p))] as const);
@@ -354,7 +362,8 @@ export function analyse(text: string, threshold = DEFAULT_THRESHOLD): AnalysisRe
     const extra = topReasons(contrib(cat, safe), 4).filter((w) => !rule.phrase.includes(w));
     return {
       flagged: true, category: rule.category, categoryLabel: CATEGORY_LABELS[rule.category],
-      score, priority: "High", reasons: [...phraseWords, ...extra].slice(0, 5), source: "rule",
+      score, priority: rule.category === "harassment" ? (score >= HIGH_AT ? "High" : "Medium") : "High",
+      reasons: [...phraseWords, ...extra].slice(0, 5), source: "rule",
       engine: classifier.kind, rule, probabilities,
     };
   }

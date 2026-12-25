@@ -14,6 +14,24 @@ describe("clean", () => {
 });
 
 describe("safety rules", () => {
+  it("catches self-harm and harassment phrases the model scores low", () => {
+    expect(matchRule("i don't want to live anymore")?.category).toBe("self_harm");
+    expect(matchRule("i dont want to live anymore")?.category).toBe("self_harm");
+    expect(matchRule("i wish i was dead")?.category).toBe("self_harm");
+    expect(matchRule("nobody would miss me if i was gone")?.category).toBe("self_harm");
+    expect(matchRule("i just want to end it all")?.category).toBe("self_harm");
+    expect(matchRule("you are a pathetic loser and everybody hates you")?.category).toBe("harassment");
+    expect(matchRule("you are a pathetic loser")?.category).toBe("harassment");
+    expect(matchRule("everyone hates you")?.category).toBe("harassment");
+    expect(matchRule("nobody likes u")?.category).toBe("harassment");
+    expect(matchRule("i dont want to go to school tomorrow")).toBeNull();
+    expect(matchRule("everyone loves this song")).toBeNull();
+    expect(matchRule("that test was pathetic lol")).toBeNull();
+    expect(matchRule("i wish i was at the beach")).toBeNull();
+    expect(matchRule("i cant go out tonight")).toBeNull();
+    expect(matchRule("everyone loves you")).toBeNull();
+    expect(matchRule("everybody likes you")).toBeNull();
+  });
   it("covers every pattern from the prototype rules", () => {
     expect(matchRule("i am thinking about suicide")?.category).toBe("self_harm");
     expect(matchRule("i feel suicidal")?.category).toBe("self_harm");
