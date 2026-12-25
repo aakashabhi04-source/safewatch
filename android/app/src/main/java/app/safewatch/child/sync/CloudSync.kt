@@ -45,7 +45,7 @@ class CloudSync(context: Context) {
      * Checks that the parent still has this phone and sends anything queued.
      * Returns false if the link was removed by the parent.
      */
-    fun refresh(): Boolean {
+    fun refresh(fromWorker: Boolean = false): Boolean {
         if (!isEnabled || !prefs.isLinked) return prefs.isLinked
         try {
             val name = client.deviceStatus(prefs.deviceToken)
@@ -56,7 +56,8 @@ class CloudSync(context: Context) {
             Log.w(SafeWatchApp.TAG, "Link check failed: ${e.reason}")
             return prefs.isLinked // offline: keep the link and try again later
         }
-        flush()
+        // The background worker retries by itself, so it must not queue another retry behind itself.
+        flush(reschedule = !fromWorker)
         return prefs.isLinked
     }
 
@@ -77,7 +78,7 @@ class CloudSync(context: Context) {
     }
 
     /** Sends queued alerts in order, stopping at the first one that can't be sent yet. */
-    fun flush() {
+    fun flush(reschedule: Boolean = true) {
         if (!isEnabled || !prefs.isLinked) return
         val items = queue.items()
         if (items.isEmpty()) return
@@ -97,7 +98,7 @@ class CloudSync(context: Context) {
         } finally {
             queue.remove(done)
         }
-        if (prefs.isLinked && queue.items().isNotEmpty()) SyncWorker.scheduleRetry(context)
+        if (reschedule && prefs.isLinked && queue.items().isNotEmpty()) SyncWorker.scheduleRetry(context)
         if (done.isNotEmpty()) Log.i(SafeWatchApp.TAG, "Sent ${done.size} queued alert(s) to parent app")
     }
 

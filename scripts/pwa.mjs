@@ -48,7 +48,7 @@ self.addEventListener("activate", (e) => {
 function page(req) {
   const cached = () => caches.match(PAGE);
   const net = fetch(new Request(req.url, { cache: "no-cache", credentials: "same-origin" })).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(PAGE, copy)); }
+    if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(PAGE, copy)); }
     return res;
   });
   return new Promise((resolve, reject) => {

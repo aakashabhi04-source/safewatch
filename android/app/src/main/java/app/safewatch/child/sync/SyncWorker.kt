@@ -26,7 +26,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
         if (!app.sync.isEnabled) return Result.success()
         // Run on the sync thread so queue access stays in order with live uploads.
         val pending = app.syncWorker.submit<Boolean> {
-            app.sync.refresh()
+            app.sync.refresh(fromWorker = true)
             app.sync.hasPending
         }.get()
         return if (pending && runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.success()

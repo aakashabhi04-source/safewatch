@@ -13,9 +13,12 @@ class PairingCodeTest {
     }
 
     @Test fun rejectsWrongLengthOrSymbols() {
-        assertFalse(PairingCode.isValid(PairingCode.normalize("123456")))
+        assertTrue(PairingCode.isValid(PairingCode.normalize("123456"))) // older 6-digit codes
+        assertFalse(PairingCode.isValid(PairingCode.normalize("12345")))
+        assertFalse(PairingCode.isValid(PairingCode.normalize("ABCD-2O45"))) // letter O is never issued
         assertFalse(PairingCode.isValid(PairingCode.normalize("ABCD-23456")))
         assertFalse(PairingCode.isValid(PairingCode.normalize("ABCD_234")))
+        assertEquals("ABCD2345", PairingCode.normalize("abcd.2345"))
     }
 
     @Test fun codeFieldFitsADash() {

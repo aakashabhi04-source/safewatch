@@ -95,6 +95,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const flushing = useRef<Promise<void> | null>(null);
   const uid = user?.id ?? null;
   uidRef.current = uid;
+  // A link error from an email is only relevant on the sign-in page; forget it once signed in.
+  useEffect(() => { if (uid) backend.authRedirectError = null; }, [uid]);
 
   // Token refreshes re-send the same user: keep the same object so effects keyed on it don't restart.
   const setUser = useCallback((u: AppUser | null) => {
@@ -146,11 +148,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLoading(true);
       try {
         let s = await backend.getSettings();
-        const isNew = !s;
+        // Remembered on the device so the examples are still added if this first start is interrupted.
+        const demoKey = "safewatch-demo-pending-" + uid;
         if (!s) {
+          try { localStorage.setItem(demoKey, "1"); } catch { /* ignore */ }
           s = DEFAULT_SETTINGS;
           await backend.saveSettings(s);
         }
+        let isNew = false;
+        try { isNew = localStorage.getItem(demoKey) === "1"; } catch { /* ignore */ }
         if (uidRef.current !== uid) return;
         setSettings(s);
         saveCache(uid, { settings: s });
@@ -168,6 +174,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const threshold = s.threshold;
           void modelReady().then(async (ok) => {
             if (!ok || uidRef.current !== uid) return;
+            try { localStorage.removeItem(demoKey); } catch { /* ignore */ }
             for (const d of demoAlerts(threshold)) await backend.createAlert(d);
             await loadAll();
           }).catch(() => { /* examples are optional */ });
@@ -207,7 +214,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             await backend.addAudit("alert created", a.id).catch(() => {});
             continue;
           }
-        } catch { break; }
+        } catch (e) {
+          if (isNetworkError(e) || !navigator.onLine) break; // still offline: try again later
+          // Refused by the server (e.g. a phone clock far ahead): drop it so later saves aren't blocked.
+          writePending(id, readPending(id).filter((p) => p.id !== item.id));
+          continue;
+        }
         writePending(id, readPending(id).filter((p) => p.id !== item.id));
         sent++;
       }
