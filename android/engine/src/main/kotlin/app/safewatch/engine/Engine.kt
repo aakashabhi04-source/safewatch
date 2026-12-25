@@ -80,7 +80,8 @@ object Rules {
             """\bkill yourself\b""", """\bcut myself\b""",
             """\b$P (?:want|wanna|going|gonna) (?:to )?(?:die|kill myself|end it|end my life)\b""",
             """\bkilling myself\b""", """\bending my life\b""", """\bcutting myself\b""",
-            """\bself[- ]?harm\b""", """\bsuicid(?:e|al)\b""", """\bno reason to live\b""", """\bbetter off (?:dead|without me)\b""",
+            """\bself[- ]?harm\b""", """\bsuicid(?:e|al)\b""",
+            """\b(?:i )?(?:don'?t|dont|do not) want to (?:live|be alive|exist|wake up)\b""", """\bi wish i (?:was|were|had been) (?:dead|never born)\b""", """\b(?:nobody|no one|noone) (?:would|will|is going to) (?:miss|care about|notice) me\b""", """\bend it all\b""", """\b(?:i )?(?:can'?t|cant|cannot) go on\b""", """\b(?:everyone|everybody) (?:would|will) be better off without me\b""", """\bno reason to live\b""", """\bbetter off (?:dead|without me)\b""",
         ),
         "grooming" to listOf(
             """\b(?:don'?t|dont|do not) tell (?:your|ur) (?:parents|mom|mum|dad|mother|father)\b""",
@@ -89,6 +90,13 @@ object Rules {
             """\bsend (?:me )?(?:a )?(?:nudes?|naked|pics? (?:of you )?without)\b""",
             """\bwithout (?:your |ur )?clothes\b""", """\bhow old are (?:you|u)\b.*\b(?:alone|meet)\b""",
             """\bmeet (?:me )?(?:alone|in secret|secretly)\b""",
+        ),
+        // Repeated insults the model can score just under the threshold. Medium priority unless the model says High.
+        "harassment" to listOf(
+            """\b(?:everyone|everybody|every1) hates (?:you|u)\b""", """\b(?:nobody|no one|noone) (?:likes|wants|loves|cares about) (?:you|u)\b""",
+            """\b(?:you'?re|you are|ur|u r|you r) (?:a |such a |so |an )?(?:pathetic|worthless|useless|disgusting) ?(?:loser|freak|idiot|piece)?\b""",
+            """\b(?:pathetic|worthless|ugly|fat|stupid|dumb) (?:loser|freak|idiot)\b""",
+            """\bnobody (?:will ever|would ever|could ever) (?:love|like|want) (?:you|u)\b""",
         ),
     ).map { (c, ps) -> c to ps.map { Regex(it) } }
 
@@ -217,7 +225,8 @@ class Model(
         val rule = Rules.match(text)
         if (rule != null) {
             val extra = reasons(v, cat, safe, 4).filter { !rule.phrase.contains(it) }
-            return Result(true, rule.category, LABELS[rule.category]!!, score, Priority.High,
+            val pr = if (rule.category == "harassment" && score < HIGH_AT) Priority.Medium else Priority.High
+            return Result(true, rule.category, LABELS[rule.category]!!, score, pr,
                 (listOf(rule.phrase) + extra).take(5), "rule", probs)
         }
         if (score >= threshold) {

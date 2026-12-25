@@ -20,6 +20,25 @@ class EngineTest {
         assertEquals("class of 2010", Text.clean("class of 2010"))
     }
 
+    @Test fun catchesLowScoringPhrases() {
+        assertEquals("self_harm", Rules.match("i don't want to live anymore")?.category)
+        assertEquals("self_harm", Rules.match("i dont want to live anymore")?.category)
+        assertEquals("self_harm", Rules.match("i wish i was dead")?.category)
+        assertEquals("self_harm", Rules.match("nobody would miss me if i was gone")?.category)
+        assertEquals("self_harm", Rules.match("i just want to end it all")?.category)
+        assertEquals("harassment", Rules.match("you are a pathetic loser and everybody hates you")?.category)
+        assertEquals("harassment", Rules.match("you are a pathetic loser")?.category)
+        assertEquals("harassment", Rules.match("everyone hates you")?.category)
+        assertEquals("harassment", Rules.match("nobody likes u")?.category)
+        assertNull(Rules.match("i dont want to go to school tomorrow"))
+        assertNull(Rules.match("everyone loves this song"))
+        assertNull(Rules.match("that test was pathetic lol"))
+        assertNull(Rules.match("i wish i was at the beach"))
+        assertNull(Rules.match("i cant go out tonight"))
+        assertNull(Rules.match("everyone loves you"))
+        assertNull(Rules.match("everybody likes you"))
+    }
+
     @Test fun coversPrototypeRules() {
         assertEquals("self_harm", Rules.match("i am thinking about suicide")?.category)
         assertEquals("self_harm", Rules.match("i feel suicidal")?.category)
