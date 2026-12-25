@@ -44,6 +44,11 @@ export function createBackend(): Backend {
       const { error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo } });
       if (error) throw error;
     },
+    async resendConfirmation(email) {
+      const emailRedirectTo = window.location.origin + window.location.pathname;
+      const { error } = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo } });
+      if (error) throw error;
+    },
     async signOut() { await sb.auth.signOut(); },
 
     async listAlerts() {

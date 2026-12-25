@@ -13,10 +13,22 @@ export default function Login({ waiting }: { waiting?: boolean }) {
   const [pw2, setPw2] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
+
+  async function resend() {
+    setBusy(true);
+    try {
+      await backend.resendConfirmation!(email);
+      setMsg(`We've sent a new confirmation email to ${email}. Open the link in it (check Spam too), then sign in here.`);
+      setUnconfirmed(false);
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : String(err));
+    } finally { setBusy(false); }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true); setMsg(null);
+    setBusy(true); setMsg(null); setUnconfirmed(false);
     try {
       if (mode === "in") await backend.signIn(email, pw);
       else {
@@ -25,7 +37,13 @@ export default function Login({ waiting }: { waiting?: boolean }) {
         if (!pin) { setMsg("Account created. Check your email to confirm it if asked, then sign in."); setMode("in"); }
       }
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : String(err));
+      const text = err instanceof Error ? err.message : String(err);
+      if (/email not confirmed/i.test(text) && backend.resendConfirmation) {
+        setUnconfirmed(true);
+        setMsg("Please confirm your email first. Open the link in the email we sent when you signed up (check Spam too).");
+      } else if (/invalid login credentials/i.test(text)) {
+        setMsg("The email or password is wrong. If you haven't made an account yet, choose Sign up.");
+      } else setMsg(text);
     } finally { setBusy(false); }
   }
 
@@ -62,6 +80,9 @@ export default function Login({ waiting }: { waiting?: boolean }) {
                 )}
                 {pin && <p className="text-xs text-muted-foreground">Your account, alerts and settings stay on this phone only. Nothing is uploaded.</p>}
                 {msg && <p className="rounded-lg bg-secondary p-3 text-sm">{msg}</p>}
+                {unconfirmed && (
+                  <Button type="button" variant="outline" disabled={busy || !email} onClick={resend}>Resend confirmation email</Button>
+                )}
                 <Button disabled={busy} type="submit">{busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</Button>
               </form>
             ) : (
@@ -78,7 +99,11 @@ export default function Login({ waiting }: { waiting?: boolean }) {
             )}
           </CardContent>
         </Card>
-        <p className="mt-4 text-center text-xs text-muted-foreground">SafeWatch only checks text you paste in. It never reads phones, messaging apps or accounts.</p>
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          {pin || !backend.devices
+            ? "Messages are checked on this device. Safe messages are never stored."
+            : "Alerts come from text you check here and from child phones you link. Only flagged messages are saved, as short excerpts; safe messages are never stored or uploaded."}
+        </p>
       </div>
     </div>
   );

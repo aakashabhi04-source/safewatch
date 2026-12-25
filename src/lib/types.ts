@@ -44,6 +44,8 @@ export interface Backend {
   onAuthChange(cb: (u: AppUser | null) => void): () => void;
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string): Promise<void>;
+  /** sends the sign-up confirmation email again (email backends only) */
+  resendConfirmation?(email: string): Promise<void>;
   signOut(): Promise<void>;
 
   listAlerts(): Promise<Alert[]>;
