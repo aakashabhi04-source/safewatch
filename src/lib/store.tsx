@@ -215,8 +215,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             continue;
           }
         } catch (e) {
-          if (isNetworkError(e) || !navigator.onLine) break; // still offline: try again later
-          // Refused by the server (e.g. a phone clock far ahead): drop it so later saves aren't blocked.
+          // Drop only what the database will refuse every time (bad data, a failed check, row security),
+          // e.g. a phone clock far ahead; outages, rate limits and expired sign-ins are retried later.
+          const code = String((e as { code?: unknown })?.code ?? "");
+          const permanent = /^(22|23)/.test(code) || code === "P0001" || code === "42501";
+          if (!permanent || isNetworkError(e) || !navigator.onLine) break;
           writePending(id, readPending(id).filter((p) => p.id !== item.id));
           continue;
         }
