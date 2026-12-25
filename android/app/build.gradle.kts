@@ -38,6 +38,8 @@ android {
             // Test build: installs next to the real app and can fake chat notifications (see MessageExtractor).
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // With a stable key from CI, test builds also install as updates.
+            if (System.getenv("SIGNING_STORE_FILE") != null) signingConfig = signingConfigs.getByName("release")
         }
         release {
             isMinifyEnabled = true

@@ -41,12 +41,13 @@ class MonitorService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!prefs.isConfigured) return
         if (prefs.monitorSince == 0L) prefs.monitorSince = System.currentTimeMillis()
-        // Old messages that were already on the phone before SafeWatch was set up are not alerted on.
-        if (sbn.postTime < prefs.monitorSince) return
         val msg = MessageExtractor.simulated(sbn) ?: run {
             val appName = MessageExtractor.appName(sbn.packageName, defaultSms) ?: return
             MessageExtractor.extract(sbn, appName)
         } ?: return
+        // Old messages that were already on the phone before SafeWatch was set up are not alerted on.
+        // Uses the message's own time: apps give reposted notifications a new post time.
+        if (msg.time < prefs.monitorSince - GRACE_MS) return
         if (!policy(this).isNew(msg.app, msg.sender, msg.text)) return
         app.worker.execute { check(msg) }
     }
@@ -81,6 +82,8 @@ class MonitorService : NotificationListenerService() {
     }
 
     companion object {
+        /** Allows for clock differences between the sender, the server and this phone. */
+        private const val GRACE_MS = 2 * 60_000L
         private var shared: AlertPolicy? = null
 
         /** One policy per process, restored from disk so restarts and reboots don't repeat alerts. */
