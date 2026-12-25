@@ -21,6 +21,7 @@ import app.safewatch.child.data.Prefs
 import app.safewatch.child.databinding.ActivityMainBinding
 import app.safewatch.child.databinding.ItemAlertBinding
 import app.safewatch.child.databinding.ItemStepBinding
+import app.safewatch.child.monitor.ActiveNotice
 import app.safewatch.child.monitor.MonitorService
 
 class MainActivity : AppCompatActivity() {
@@ -53,6 +54,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun render() {
         val listening = listenerEnabled()
+        if (listening) ActiveNotice.show(this)
         val sms = granted(Manifest.permission.SEND_SMS)
         val on = listening && sms
         b.statusTitle.setText(if (on) R.string.status_on else R.string.status_off)
@@ -118,6 +120,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_POST && listenerEnabled()) ActiveNotice.show(this)
         render()
     }
 

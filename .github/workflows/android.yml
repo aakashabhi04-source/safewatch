@@ -47,13 +47,15 @@ jobs:
           fi
           echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - name: Build APK
-        run: gradle -p android :app:assembleRelease
+        run: gradle -p android :app:assembleRelease :app:assembleDebug
       - name: Rename
-        run: cp android/app/build/outputs/apk/release/app-release.apk SafeWatch-Child.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk SafeWatch-Child.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk SafeWatch-Child-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: SafeWatch-Child
-          path: SafeWatch-Child.apk
+          path: SafeWatch-Child*.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -61,6 +63,10 @@ jobs:
           name: SafeWatch child app 1.0.${{ github.run_number }}
           body: |
             Install on the child's Android phone: open this page on the phone, tap SafeWatch-Child.apk, then allow installing from this source.
+            SafeWatch-Child-debug.apk is for testing only: it can fake WhatsApp/Instagram/SMS messages from adb
+            (`adb shell cmd notification post -t "whatsapp:Ravi" test1 "message text"`).
             Built from ${{ github.sha }}.
-          files: SafeWatch-Child.apk
+          files: |
+            SafeWatch-Child.apk
+            SafeWatch-Child-debug.apk
           make_latest: true

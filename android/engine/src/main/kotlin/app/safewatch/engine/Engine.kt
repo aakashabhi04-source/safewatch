@@ -133,6 +133,29 @@ class Model(
             "age" to "identity_age", "ethnicity" to "identity_ethnicity", "gender" to "identity_gender",
             "religion" to "identity_religion", "other_cyberbullying" to "harassment", "not_cyberbullying" to "safe",
         )
+        val IDENTITY_CUES: Map<String, Set<String>> = mapOf(
+            "age" to "old older oldest young younger age aged kid kids child children childish baby babies school schools highschool middle grade class classmate classmates teen teens teenager teenagers grandpa grandma granny boomer boomers elderly years yrs retirement senior juniors freshman".split(" ").toSet(),
+            "ethnicity" to "black blacks white whites brown race races racial racist racists racism ethnic ethnicity nigger niggers nigga niggas negro asian asians chink chinese mexican mexicans latino latina african africans arab arabs indian indians paki color colour colored skin slave slaves slavery immigrant immigrants ghetto monkey monkeys ape apes hispanic hispanics foreigner foreigners".split(" ").toSet(),
+            "gender" to "girl girls woman women female females lady ladies man men male males boy boys gay gays lesbian lesbians trans bitch bitches slut sluts whore whores hoe hoes rape raped rapist feminist feminists feminism sexist sexism gender kitchen dyke fag fags faggot faggots queer pussy dick sandwich wife husband sister homo homos bisexual".split(" ").toSet(),
+            "religion" to "muslim muslims islam islamic islamist christian christians christianity hindu hindus hinduism jew jews jewish god gods allah jesus christ bible quran koran church churches mosque mosques temple religion religions religious terrorist terrorists terrorism jihad jihadi isis catholic catholics atheist atheists pray prayer sharia hijab sikh sikhs buddhist idol".split(" ").toSet(),
+        )
+
+        /** Same rule as chooseCategory in src/lib/engine.ts: identity labels need identity words. */
+        const val CONFIDENT_SHARE = 0.6
+
+        fun chooseCategory(classes: List<String>, p: DoubleArray, toks: List<String>): String {
+            val words = toks.toSet()
+            val ranked = classes.indices.filter { classes[it] != "not_cyberbullying" }.sortedByDescending { p[it] }
+            val total = ranked.sumOf { p[it] }.takeIf { it > 0 } ?: 1.0
+            val top = ranked.first()
+            if (IDENTITY_CUES[classes[top]] == null || p[top] / total >= CONFIDENT_SHARE) return classes[top]
+            for (k in ranked) {
+                val cues = IDENTITY_CUES[classes[k]] ?: return classes[k]
+                if (cues.any { it in words }) return classes[k]
+            }
+            return "other_cyberbullying"
+        }
+
         private val STOP = ("a an and are as at be but by do for from had has have he her his i if in is it its me my " +
             "of on or our she so that the their them they this to was we were what when with you your just").split(" ").toSet()
 
@@ -198,6 +221,7 @@ class Model(
                 (listOf(rule.phrase) + extra).take(5), "rule", probs)
         }
         if (score >= threshold) {
+            classes.indexOf(chooseCategory(classes, p, Text.tokens(text))).takeIf { it >= 0 }?.let { cat = it }
             val category = CLASS_TO_CATEGORY[classes[cat]]!!
             val pr = if (score >= HIGH_AT) Priority.High else if (score >= MEDIUM_AT) Priority.Medium else Priority.Low
             return Result(true, category, LABELS[category]!!, score, pr, reasons(v, cat, safe), "model", probs)

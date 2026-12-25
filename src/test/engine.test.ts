@@ -40,6 +40,12 @@ describe("classifier", () => {
     expect(ok.flagged).toBe(false);
     expect(ok.priority).toBeNull();
   });
+  it("labels a plain insult as harassment, not an identity class", () => {
+    const r = analyse("nobody likes you, you are a pathetic loser and an idiot");
+    expect(r.flagged).toBe(true);
+    expect(r.category).toBe("harassment");
+    expect(analyse("girls like you should stay in the kitchen, stupid bitch").category).toBe("identity_gender");
+  });
   it("rule hits are always High priority", () => {
     const r = analyse("our little secret, send me a photo");
     expect(r.flagged).toBe(true);

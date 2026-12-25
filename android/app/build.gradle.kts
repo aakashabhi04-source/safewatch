@@ -26,6 +26,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Test build: installs next to the real app and can fake chat notifications (see MessageExtractor).
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -38,7 +43,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { viewBinding = true }
+    buildFeatures { viewBinding = true; buildConfig = true }
     androidResources { noCompress += "bin" }
 }
 

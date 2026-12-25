@@ -3,6 +3,7 @@ package app.safewatch.child.monitor
 import android.app.Notification
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
+import app.safewatch.child.BuildConfig
 
 /** One incoming chat message, read from a notification. */
 data class IncomingMessage(val app: String, val sender: String, val text: String)
@@ -28,6 +29,23 @@ object MessageExtractor {
 
     fun appName(pkg: String, defaultSmsPackage: String?): String? =
         APPS[pkg] ?: if (pkg == defaultSmsPackage) "Messages" else null
+
+    /**
+     * Debug builds only: lets a tester fake a chat message from adb, because adb notifications
+     * always come from com.android.shell. The title names the app and sender:
+     *   adb shell cmd notification post -t "whatsapp:Ravi" test1 "you are such a loser"
+     * Accepted app names: whatsapp, instagram, sms.
+     */
+    fun simulated(sbn: StatusBarNotification): IncomingMessage? {
+        if (!BuildConfig.DEBUG || sbn.packageName != "com.android.shell") return null
+        val extras = sbn.notification?.extras ?: return null
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return null
+        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
+            ?.toString()?.trim().orEmpty()
+        val m = Regex("""^(whatsapp|instagram|sms):(.*)$""", RegexOption.IGNORE_CASE).find(title) ?: return null
+        val app = when (m.groupValues[1].lowercase()) { "whatsapp" -> "WhatsApp"; "instagram" -> "Instagram"; else -> "Messages" }
+        return if (text.isEmpty()) null else IncomingMessage(app, m.groupValues[2].trim(), text)
+    }
 
     fun extract(sbn: StatusBarNotification, appName: String): IncomingMessage? {
         val n = sbn.notification ?: return null

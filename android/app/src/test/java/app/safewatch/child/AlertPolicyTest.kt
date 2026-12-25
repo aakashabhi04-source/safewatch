@@ -40,6 +40,19 @@ class AlertPolicyTest {
         assertTrue(policy.isNew("WhatsApp", "Ravi", "hi again"))
     }
 
+    @Test fun remembersAcrossRestarts() {
+        var saved = ""
+        val first = AlertPolicy(maxPerHour = 3, clock = { now }, save = { saved = it })
+        assertTrue(first.isNew("Messages", "Ravi", "you are a loser"))
+        assertEquals(Decision.Send, first.decide(Priority.Medium, Priority.Low, "Ravi", "harassment"))
+        // Phone reboots: Messages reposts the same notification to a fresh service.
+        val second = AlertPolicy(maxPerHour = 3, clock = { now }, restored = saved, save = { saved = it })
+        assertFalse(second.isNew("Messages", "Ravi", "you are a loser"))
+        assertEquals(Decision.Repeat, second.decide(Priority.Medium, Priority.Low, "Ravi", "harassment"))
+        repeat(2) { second.decide(Priority.High, Priority.Low, "x$it", "threat") }
+        assertEquals(Decision.RateLimited, second.decide(Priority.High, Priority.Low, "y", "threat"))
+    }
+
     @Test fun smsIsShortAndClear() {
         val sms = AlertPolicy.smsText("Anu", "WhatsApp", "Ravi", "Threat", Priority.High, "i know where you live ".repeat(10), "5:40 pm")
         assertTrue(sms.startsWith("SafeWatch alert (High): Threat on Anu."))

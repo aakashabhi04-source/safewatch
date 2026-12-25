@@ -148,6 +148,41 @@ export function matchRule(text: string): { category: CategoryKey; phrase: string
   return null;
 }
 
+/* ---------------- Category check ---------------- */
+
+/**
+ * Words that show a message is about age, race, gender or religion. The model sometimes puts a
+ * plain insult ("you are a pathetic loser") into an identity class because of how the training
+ * tweets were labelled. When the model is unsure (top class under 60% of the bullying probability)
+ * and the message has none of that class's words, the label falls back to
+ * another identity class whose words do appear, or to general harassment. This changes only the
+ * category shown, never whether a message is flagged or its score.
+ */
+export const IDENTITY_CUES: Record<string, Set<string>> = {
+  age: new Set("old older oldest young younger age aged kid kids child children childish baby babies school schools highschool middle grade class classmate classmates teen teens teenager teenagers grandpa grandma granny boomer boomers elderly years yrs retirement senior juniors freshman".split(" ")),
+  ethnicity: new Set("black blacks white whites brown race races racial racist racists racism ethnic ethnicity nigger niggers nigga niggas negro asian asians chink chinese mexican mexicans latino latina african africans arab arabs indian indians paki color colour colored skin slave slaves slavery immigrant immigrants ghetto monkey monkeys ape apes hispanic hispanics foreigner foreigners".split(" ")),
+  gender: new Set("girl girls woman women female females lady ladies man men male males boy boys gay gays lesbian lesbians trans bitch bitches slut sluts whore whores hoe hoes rape raped rapist feminist feminists feminism sexist sexism gender kitchen dyke fag fags faggot faggots queer pussy dick sandwich wife husband sister homo homos bisexual".split(" ")),
+  religion: new Set("muslim muslims islam islamic islamist christian christians christianity hindu hindus hinduism jew jews jewish god gods allah jesus christ bible quran koran church churches mosque mosques temple religion religions religious terrorist terrorists terrorism jihad jihadi isis catholic catholics atheist atheists pray prayer sharia hijab sikh sikhs buddhist idol".split(" ")),
+};
+
+/** Below this share of the bullying probability, an identity label must be backed by identity words. */
+export const CONFIDENT_SHARE = 0.6;
+
+export function chooseCategory(classes: string[], p: number[], toks: string[]): string {
+  const ranked = classes.map((c, k) => [c, p[k]] as const).filter(([c]) => c !== "not_cyberbullying")
+    .sort((a, b) => b[1] - a[1]);
+  const total = ranked.reduce((sum, [, v]) => sum + v, 0) || 1;
+  const [top, topP] = ranked[0];
+  if (!IDENTITY_CUES[top] || topP / total >= CONFIDENT_SHARE) return top;
+  const words = new Set(toks);
+  for (const [c] of ranked) {
+    const cues = IDENTITY_CUES[c];
+    if (!cues) return c; // other_cyberbullying
+    if ([...cues].some((w) => words.has(w))) return c;
+  }
+  return "other_cyberbullying";
+}
+
 /* ---------------- Step 3: classifier ---------------- */
 
 /** /public/model.json format (exported from prototype/model/classifier.joblib). */
@@ -324,6 +359,8 @@ export function analyse(text: string, threshold = DEFAULT_THRESHOLD): AnalysisRe
     };
   }
   if (score >= threshold) {
+    const chosen = classes.indexOf(chooseCategory(classes, p, tokens(text)));
+    if (chosen >= 0) cat = chosen;
     const category = CLASS_TO_CATEGORY[classes[cat]];
     return {
       flagged: true, category, categoryLabel: CATEGORY_LABELS[category], score,

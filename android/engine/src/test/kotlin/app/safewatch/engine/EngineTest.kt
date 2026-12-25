@@ -35,6 +35,12 @@ class EngineTest {
         assertEquals(Priority.High, model.analyse("our little secret, send me a photo").priority)
     }
 
+    @Test fun plainInsultIsHarassment() {
+        val r = model.analyse("nobody likes you, you are a pathetic loser and an idiot")
+        assertTrue(r.flagged); assertEquals("harassment", r.category)
+        assertEquals("identity_gender", model.analyse("girls like you should stay in the kitchen, stupid bitch").category)
+    }
+
     /** Same predictions as scikit-learn on the 6,901-tweet held-out test set. */
     @Test fun matchesScikitLearn() {
         val v = JSONObject(javaClass.getResource("/verify.json")!!.readText())

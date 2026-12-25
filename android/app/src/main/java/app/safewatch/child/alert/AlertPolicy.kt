@@ -5,22 +5,33 @@ import app.safewatch.engine.Priority
 /**
  * Decides which flagged messages become an SMS to the parent.
  * Pure logic (no Android classes) so it is covered by unit tests.
+ *
+ * Its memory (messages already seen, texts sent in the last hour, recent alerts per sender)
+ * is saved through [save] after every change and restored from [restored], so a reboot or
+ * a service restart that reposts old notifications does not text the parent again.
  */
 class AlertPolicy(
     private val maxPerHour: Int = 6,
     private val repeatWindowMs: Long = 10 * 60_000L,
     private val clock: () -> Long = System::currentTimeMillis,
+    restored: String? = null,
+    private val save: (String) -> Unit = {},
 ) {
     private val sent = ArrayDeque<Long>()
     private val recent = LinkedHashMap<String, Long>()
-    private val seen = object : LinkedHashMap<Int, Unit>(256, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Unit>?) = size > 300
-    }
+    private val seen = LinkedHashSet<Int>()
 
-    /** Chat apps repost the same notification many times; true only the first time. */
+    init { restored?.let(::restore) }
+
+    /** Chat apps repost the same notification many times (and again after a reboot); true only the first time. */
     @Synchronized
-    fun isNew(app: String, sender: String, text: String): Boolean =
-        seen.put("$app|$sender|$text".hashCode(), Unit) == null
+    fun isNew(app: String, sender: String, text: String): Boolean {
+        val key = "$app|$sender|${text.trim()}".hashCode()
+        if (!seen.add(key)) return false
+        while (seen.size > MAX_SEEN) seen.remove(seen.first())
+        save(serialize())
+        return true
+    }
 
     enum class Decision { Send, BelowMinimum, Repeat, RateLimited }
 
@@ -30,14 +41,37 @@ class AlertPolicy(
         val now = clock()
         val key = "$sender|$category"
         recent[key]?.let { if (now - it < repeatWindowMs && priority != Priority.High) return Decision.Repeat }
-        while (sent.isNotEmpty() && now - sent.first() > 3_600_000L) sent.removeFirst()
+        while (sent.isNotEmpty() && now - sent.first() > HOUR) sent.removeFirst()
         if (sent.size >= maxPerHour) return Decision.RateLimited
         sent.addLast(now)
         recent[key] = now
+        recent.entries.removeAll { now - it.value > HOUR }
+        save(serialize())
         return Decision.Send
     }
 
+    /** Plain-text form: "s <hash>", "t <time>" and "r <time> <key>" lines. */
+    fun serialize(): String = buildString {
+        seen.forEach { append("s ").append(it).append('\n') }
+        sent.forEach { append("t ").append(it).append('\n') }
+        recent.forEach { (k, v) -> append("r ").append(v).append(' ').append(k.replace('\n', ' ')).append('\n') }
+    }
+
+    private fun restore(text: String) {
+        for (line in text.lineSequence()) {
+            val parts = line.split(' ', limit = 3)
+            when (parts.getOrNull(0)) {
+                "s" -> parts.getOrNull(1)?.toIntOrNull()?.let { seen.add(it) }
+                "t" -> parts.getOrNull(1)?.toLongOrNull()?.let { sent.addLast(it) }
+                "r" -> { val t = parts.getOrNull(1)?.toLongOrNull(); val k = parts.getOrNull(2); if (t != null && k != null) recent[k] = t }
+            }
+        }
+    }
+
     companion object {
+        private const val HOUR = 3_600_000L
+        private const val MAX_SEEN = 500
+
         /** The SMS the parent receives. Kept short so it fits in one or two text messages. */
         fun smsText(child: String, app: String, sender: String, category: String, priority: Priority,
                     excerpt: String, time: String): String {

@@ -1,23 +1,16 @@
 package app.safewatch.child.monitor
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.content.Intent
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.text.format.DateFormat
 import android.util.Log
-import androidx.core.app.NotificationCompat
-import app.safewatch.child.R
 import app.safewatch.child.SafeWatchApp
 import app.safewatch.child.alert.AlertPolicy
 import app.safewatch.child.alert.SmsSender
 import app.safewatch.child.data.AlertLog
 import app.safewatch.child.data.AlertRecord
 import app.safewatch.child.data.Prefs
-import app.safewatch.child.ui.MainActivity
 import java.util.Date
 
 /**
@@ -39,14 +32,16 @@ class MonitorService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         defaultSms = Telephony.Sms.getDefaultSmsPackage(this)
-        showActiveNotification()
+        ActiveNotice.show(this)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!prefs.isConfigured) return
-        val appName = MessageExtractor.appName(sbn.packageName, defaultSms) ?: return
-        val msg = MessageExtractor.extract(sbn, appName) ?: return
-        if (!policy.isNew(msg.app, msg.sender, msg.text)) return
+        val msg = MessageExtractor.simulated(sbn) ?: run {
+            val appName = MessageExtractor.appName(sbn.packageName, defaultSms) ?: return
+            MessageExtractor.extract(sbn, appName)
+        } ?: return
+        if (!policy(this).isNew(msg.app, msg.sender, msg.text)) return
         app.worker.execute { check(msg) }
     }
 
@@ -57,7 +52,7 @@ class MonitorService : NotificationListenerService() {
         if (!result.flagged) return // never stored, never sent
 
         val priority = result.priority!!
-        val decision = policy.decide(priority, prefs.minPriority, msg.sender, result.category)
+        val decision = policy(this).decide(priority, prefs.minPriority, msg.sender, result.category)
         var sent = false
         if (decision == AlertPolicy.Decision.Send) {
             val time = DateFormat.getTimeFormat(this).format(Date())
@@ -69,26 +64,15 @@ class MonitorService : NotificationListenerService() {
         Log.i(SafeWatchApp.TAG, "Flagged ${result.category} ($priority) from ${msg.app}: $decision, sms=$sent")
     }
 
-    /** A visible, low-key notice so the phone's user always knows SafeWatch is on. */
-    private fun showActiveNotification() {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.channel_status),
-            NotificationManager.IMPORTANCE_MIN))
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_shield)
-            .setContentTitle(getString(R.string.active_title))
-            .setContentText(getString(R.string.active_text))
-            .setOngoing(true)
-            .setContentIntent(open)
-            .build()
-        runCatching { nm.notify(ACTIVE_ID, n) }
-    }
-
     companion object {
-        private const val CHANNEL = "status"
-        private const val ACTIVE_ID = 1
-        /** Shared across service restarts so repeats and the hourly cap still apply. */
-        val policy = AlertPolicy()
+        private var shared: AlertPolicy? = null
+
+        /** One policy per process, restored from disk so restarts and reboots don't repeat alerts. */
+        @Synchronized
+        fun policy(context: android.content.Context): AlertPolicy = shared ?: run {
+            val file = java.io.File(context.filesDir, "alert_policy.txt")
+            AlertPolicy(restored = runCatching { file.readText() }.getOrNull(),
+                save = { text -> runCatching { file.writeText(text) } }).also { shared = it }
+        }
     }
 }
