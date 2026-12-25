@@ -83,7 +83,10 @@ export function createBackend(): Backend {
     },
     onAuthChange(cb) {
       const { data } = sb.auth.onAuthStateChange((event, s) => {
-        if (!s && event === "SIGNED_OUT" && !signingOut && !navigator.onLine) return; // failed refresh while offline
+        // A token refresh that failed for lack of a connection reports "no session" (as INITIAL_SESSION
+        // or SIGNED_OUT); that is not a sign-out, so keep the parent in the app on the saved session.
+        if (!s && event === "INITIAL_SESSION") return;
+        if (!s && event === "SIGNED_OUT" && !signingOut && !navigator.onLine) return;
         cb(toUser(s?.user), event);
       });
       return () => data.subscription.unsubscribe();

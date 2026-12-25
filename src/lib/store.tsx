@@ -147,6 +147,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (async () => {
       setLoading(true);
       try {
+        // Known offline: don't wait on requests that stall behind a token refresh; use this device's copy.
+        if (!navigator.onLine && backend.kind === "supabase") throw Object.assign(new Error("offline"), { name: "AuthRetryableFetchError" });
         let s = await backend.getSettings();
         // Remembered on the device so the examples are still added if this first start is interrupted.
         const demoKey = "safewatch-demo-pending-" + uid;
@@ -238,7 +240,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!uid) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const resume = () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (started.current !== uid) setRetry((n) => n + 1);
@@ -275,6 +277,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         // Safe messages are never stored: only today's count goes up.
         const date = localDate();
         try {
+          if (!navigator.onLine && backend.kind === "supabase") throw new Error("offline");
           await backend.incrementSafe(date);
         } catch {
           if (uid) queue(uid, { kind: "safe", date });
@@ -289,6 +292,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       };
       let alert: Alert;
       try {
+        if (!navigator.onLine && backend.kind === "supabase") throw new Error("offline");
         alert = await backend.createAlert(draft);
       } catch {
         // Not saved: keep it, with the time of the check, and send it when the server is reachable.
