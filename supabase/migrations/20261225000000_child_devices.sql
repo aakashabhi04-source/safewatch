@@ -34,6 +34,7 @@ create unique index if not exists devices_pairing_code on public.devices (pairin
 
 alter table public.devices enable row level security;
 drop policy if exists "own devices" on public.devices;
+drop policy if exists "read own devices" on public.devices;
 create policy "read own devices" on public.devices for select using (auth.uid() = user_id);
 drop policy if exists "delete own devices" on public.devices;
 create policy "delete own devices" on public.devices for delete using (auth.uid() = user_id);
@@ -47,7 +48,8 @@ begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
   delete from public.devices where user_id = auth.uid() and token_hash is null;  -- drop unused codes
   loop
-    v_code := lpad((floor(random() * 1000000))::int::text, 6, '0');
+    -- cryptographically random 6-digit code (pgcrypto), not random()
+    v_code := lpad(((('x' || encode(gen_random_bytes(4), 'hex'))::bit(32)::bigint) % 1000000)::text, 6, '0');
     exit when not exists (select 1 from public.devices where pairing_code = v_code);
   end loop;
   insert into public.devices (user_id, name, pairing_code, pairing_expires_at)
@@ -55,15 +57,42 @@ begin
   return v_code;
 end $$;
 
+-- Failed pairing attempts, used to stop anyone guessing codes. Only the functions below touch it.
+create table if not exists public.pairing_attempts (
+  id bigint generated always as identity primary key,
+  client text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists pairing_attempts_time on public.pairing_attempts (created_at);
+alter table public.pairing_attempts enable row level security;
+revoke all on public.pairing_attempts from anon, authenticated;
+
 -- Child app: exchange the code for a device token. Returns the token once.
+-- A wrong code returns '' (so the failed attempt is recorded rather than rolled back).
+-- Limits: 5 wrong codes per client and 30 overall per 10 minutes; codes are single-use and last 10 minutes.
 create or replace function public.pair_device(p_code text, p_device_name text default null)
 returns text language plpgsql security definer set search_path = public, extensions as $$
-declare v_dev public.devices; v_token text;
+declare v_dev public.devices; v_token text; v_client text;
 begin
+  v_client := coalesce(
+    nullif(split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1), ''),
+    'unknown');
+  delete from public.pairing_attempts where created_at < now() - interval '1 day';
+  if (select count(*) from public.pairing_attempts
+       where client = v_client and created_at > now() - interval '10 minutes') >= 5
+     or (select count(*) from public.pairing_attempts
+       where created_at > now() - interval '10 minutes') >= 30 then
+    raise exception 'too many attempts, try again later' using errcode = 'P0001';
+  end if;
+
   select * into v_dev from public.devices
    where pairing_code = trim(p_code) and pairing_expires_at > now() and token_hash is null
    for update;
-  if not found then raise exception 'invalid or expired code' using errcode = 'P0002'; end if;
+  if not found then
+    insert into public.pairing_attempts (client) values (v_client);
+    return '';
+  end if;
+
   v_token := encode(gen_random_bytes(32), 'hex');
   update public.devices set token_hash = encode(digest(v_token, 'sha256'), 'hex'),
          pairing_code = null, pairing_expires_at = null, paired_at = now(), last_seen_at = now(),

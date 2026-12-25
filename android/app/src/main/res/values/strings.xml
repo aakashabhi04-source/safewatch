@@ -46,6 +46,7 @@
     <string name="cloud_linked_toast">Linked as %1$s</string>
     <string name="cloud_err_code_format">Enter the 6-digit code</string>
     <string name="cloud_err_code">That code is wrong or has expired. Make a new code in the parent app.</string>
+    <string name="cloud_err_attempts">Too many wrong codes. Wait 10 minutes, then try again.</string>
     <string name="cloud_err_offline">Couldn\'t reach the server. Check the internet connection and try again.</string>
     <string name="cloud_err_other">Linking failed. Please try again.</string>
     <string name="cloud_unlink_title">Unlink this phone?</string>

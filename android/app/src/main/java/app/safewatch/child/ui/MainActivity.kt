@@ -198,6 +198,7 @@ class MainActivity : AppCompatActivity() {
                             codeBox.helperText = null
                             codeBox.error = getString(when ((e as? CloudException)?.reason) {
                                 CloudException.Reason.InvalidCode -> R.string.cloud_err_code
+                                CloudException.Reason.TooManyAttempts -> R.string.cloud_err_attempts
                                 CloudException.Reason.Offline -> R.string.cloud_err_offline
                                 else -> R.string.cloud_err_other
                             })

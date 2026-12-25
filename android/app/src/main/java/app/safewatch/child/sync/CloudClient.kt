@@ -23,7 +23,8 @@ class CloudClient(baseUrl: String, private val anonKey: String) {
             "p_code" to Json.quote(code.trim()),
             "p_device_name" to Json.quote(deviceName.trim()),
         )))
-        if (token.isEmpty()) throw CloudException(CloudException.Reason.Server, "empty token")
+        // The server answers a wrong or expired code with an empty token.
+        if (token.isEmpty()) throw CloudException(CloudException.Reason.InvalidCode, "invalid or expired code")
         return token
     }
 
@@ -78,6 +79,7 @@ class CloudClient(baseUrl: String, private val anonKey: String) {
         val reason = when {
             message.contains("invalid or expired code", ignoreCase = true) -> CloudException.Reason.InvalidCode
             message.contains("unknown device", ignoreCase = true) -> CloudException.Reason.UnknownDevice
+            message.contains("too many attempts", ignoreCase = true) -> CloudException.Reason.TooManyAttempts
             // The request itself was refused (bad data); sending it again won't help.
             status == 400 || status == 409 || status == 413 || status == 422 -> CloudException.Reason.Rejected
             // Anything else (5xx, rate limits, a misconfigured server) may recover later.
@@ -91,7 +93,7 @@ class CloudClient(baseUrl: String, private val anonKey: String) {
 
 /** A failed call. The message never contains the device token. */
 class CloudException(val reason: Reason, message: String) : Exception(message) {
-    enum class Reason { Offline, InvalidCode, UnknownDevice, Rejected, Server }
+    enum class Reason { Offline, InvalidCode, TooManyAttempts, UnknownDevice, Rejected, Server }
 
     /** True when trying again later may work (no connection, or a temporary server problem). */
     val retryable: Boolean get() = reason == Reason.Offline || reason == Reason.Server

@@ -43,11 +43,17 @@ alter table public.alerts enable row level security;
 alter table public.daily_safe_counts enable row level security;
 alter table public.audit_log enable row level security;
 
+drop policy if exists "own settings" on public.settings;
 create policy "own settings" on public.settings for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own alerts" on public.alerts;
 create policy "own alerts" on public.alerts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own safe counts" on public.daily_safe_counts;
 create policy "own safe counts" on public.daily_safe_counts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "read own audit" on public.audit_log;
 create policy "read own audit" on public.audit_log for select using (auth.uid() = user_id);
+drop policy if exists "add own audit" on public.audit_log;
 create policy "add own audit" on public.audit_log for insert with check (auth.uid() = user_id);
+drop policy if exists "delete own audit" on public.audit_log;
 create policy "delete own audit" on public.audit_log for delete using (auth.uid() = user_id);
 
 -- Atomic "+1 safe check today" for the signed-in parent.
