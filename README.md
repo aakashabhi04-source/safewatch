@@ -22,8 +22,8 @@ Detection runs in the browser (`src/lib/engine.ts`), so message text is never se
 
 `npm run build:app` builds an installable web app (PWA) into `dist-app/`: home-screen icon, full-screen,
 works offline, parent PIN sign-in, and every alert and setting kept only on the phone
-(`src/lib/backend/local.ts`). The GitHub Actions workflow in `.github/workflows/pages.yml` publishes it to
-GitHub Pages on every push to `main` once the repository is public.
+(`src/lib/backend/local.ts`). The GitHub Actions workflow in `.github/workflows/pages.yml` rebuilds it on every push to `main` and
+publishes it to the `gh-pages` branch, served at https://aakashabhi04-source.github.io/safewatch/
 
 On the phone: open the link, then Safari > Share > Add to Home Screen (iPhone) or Chrome > ⋮ > Install app (Android).
 
