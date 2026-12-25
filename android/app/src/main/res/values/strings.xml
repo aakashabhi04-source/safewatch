@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SafeWatch</string>
+    <string name="service_label">SafeWatch message safety</string>
+    <string name="channel_status">Protection status</string>
+    <string name="active_title">SafeWatch is active</string>
+    <string name="active_text">Checking WhatsApp, Instagram and SMS for bullying and unsafe messages</string>
+    <string name="subtitle">Child phone protection</string>
+
+    <string name="status_on">Protection is on</string>
+    <string name="status_on_text">New WhatsApp, Instagram and SMS messages are checked on this phone. Safe messages are ignored and never saved.</string>
+    <string name="status_off">Protection is off</string>
+    <string name="status_off_text">Finish the steps below so SafeWatch can check new messages.</string>
+
+    <string name="step_notifications">Read message notifications</string>
+    <string name="step_notifications_text">Lets SafeWatch see new WhatsApp, Instagram and SMS messages.</string>
+    <string name="step_sms">Send alert texts</string>
+    <string name="step_sms_text">Lets SafeWatch text the parent when a message is flagged.</string>
+    <string name="step_post">Show status notification</string>
+    <string name="step_post_text">Shows that SafeWatch is active.</string>
+    <string name="allow">Allow</string>
+    <string name="done">Done</string>
+
+    <string name="parent_title">Parent alerts</string>
+    <string name="alerts_to">Alerts go to %1$s for %2$s priority and above.</string>
+    <string name="test_sms">Send test SMS</string>
+    <string name="settings">Change settings</string>
+    <string name="test_sms_text">SafeWatch test: alerts from this phone will come to this number.</string>
+    <string name="test_sent">Test SMS sent to %1$s</string>
+    <string name="test_failed">Could not send. Check the SMS permission and the SIM.</string>
+
+    <string name="recent_title">Recent alerts</string>
+    <string name="recent_empty">No flagged messages. Only flagged messages are listed here, and they are deleted after 30 days.</string>
+    <string name="sms_sent">Parent texted</string>
+    <string name="sms_not_sent">Saved only</string>
+
+    <string name="footer">SafeWatch checks messages on this phone only. Message text is never uploaded. AI can be wrong: every alert should be reviewed by an adult.</string>
+
+    <string name="pin_title">Parent PIN</string>
+    <string name="pin_hint">Enter PIN</string>
+    <string name="pin_wrong">Wrong PIN</string>
+    <string name="unlock">Unlock</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="setup_title">Set up SafeWatch</string>
+    <string name="setup_intro">SafeWatch checks new messages on this phone for bullying, threats, self-harm and grooming, and texts you only when something looks wrong.</string>
+    <string name="child_name">Child\'s name (shown in alerts)</string>
+    <string name="parent_number">Parent\'s mobile number</string>
+    <string name="parent_number_help">Include the country code, for example +91 98765 43210. iPhone and Android both work.</string>
+    <string name="pin">Parent PIN (4 to 8 digits)</string>
+    <string name="pin_repeat">Repeat the PIN</string>
+    <string name="pin_keep">Leave blank to keep the current PIN</string>
+    <string name="alert_level">Text me for</string>
+    <string name="level_high">High priority only</string>
+    <string name="level_medium">High and Medium (recommended)</string>
+    <string name="level_low">Every flagged message</string>
+    <string name="consent">My child knows SafeWatch is installed on this phone and why, and I am their parent or guardian.</string>
+    <string name="save">Save and continue</string>
+    <string name="err_number">Enter a valid mobile number</string>
+    <string name="err_pin">PIN must be 4 to 8 digits</string>
+    <string name="err_pin_match">The PINs don\'t match</string>
+    <string name="err_consent">Please confirm to continue</string>
+</resources>

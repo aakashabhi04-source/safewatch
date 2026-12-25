@@ -1,0 +1,207 @@
+package app.safewatch.engine
+
+import java.io.DataInputStream
+import java.io.InputStream
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.sqrt
+
+/**
+ * SafeWatch detector for Android: a line-by-line port of src/lib/engine.ts.
+ * Pure Kotlin (no Android classes) so it can be tested on any JVM.
+ *
+ * 1. clean()      text cleaning, identical to prototype/preprocess.py
+ * 2. matchRule()  multi-word safety phrases: threat, self-harm, grooming (always High)
+ * 3. Model        logistic regression on TF-IDF words + word pairs (model.bin)
+ */
+enum class Priority { High, Medium, Low }
+
+data class Result(
+    val flagged: Boolean,
+    val category: String,
+    val categoryLabel: String,
+    val score: Double,
+    val priority: Priority?,
+    val reasons: List<String>,
+    val source: String,
+    val probabilities: Map<String, Double>,
+)
+
+object Text {
+    private val LEET = mapOf('@' to 'a', '$' to 's', '0' to 'o', '1' to 'i', '3' to 'e')
+    private val SLANG = mapOf(
+        "u" to "you", "ur" to "your", "r" to "are", "ya" to "you", "stfu" to "shut up",
+        "kys" to "kill yourself", "idc" to "i do not care", "pls" to "please",
+    )
+    private val URL = Regex("""https?://\S+|www\.\S+""")
+    private val MENTION = Regex("""@[\p{L}\p{N}_]+""")
+    private val WS = Regex("""\s+""")
+    private val HAS_LETTER = Regex("[a-z]")
+    private val LEET_CH = Regex("[@$013]")
+    private val REPEAT = Regex("""(.)\1{2,}""")
+    private val NON_TEXT = Regex("""[^a-z0-9'!?\s]""")
+    private val TOKEN = Regex("""\b\w\w+\b""")
+
+    fun clean(text: String): String {
+        var t = text.lowercase()
+        t = URL.replace(t, " url ")
+        t = MENTION.replace(t, " user ")
+        t = t.replace("#", " ")
+        t = t.split(WS).filter { it.isNotEmpty() }
+            .joinToString(" ") { w -> if (HAS_LETTER.containsMatchIn(w)) LEET_CH.replace(w) { LEET[it.value[0]].toString() } else w }
+        t = REPEAT.replace(t, "$1$1")
+        t = NON_TEXT.replace(t, " ")
+        t = t.split(WS).filter { it.isNotEmpty() }.joinToString(" ") { SLANG[it] ?: it }
+        return WS.replace(t, " ").trim()
+    }
+
+    fun tokens(text: String): List<String> = TOKEN.findAll(clean(text)).map { it.value }.toList()
+
+    fun terms(text: String): List<String> {
+        val toks = tokens(text)
+        val out = toks.toMutableList()
+        for (i in 0 until toks.size - 1) out.add(toks[i] + " " + toks[i + 1])
+        return out
+    }
+}
+
+object Rules {
+    private const val P = "(?:i'?m|i am|im|i)"
+    private val RULES: List<Pair<String, List<Regex>>> = listOf(
+        "threat" to listOf(
+            """\bi will kill you\b""", """\bi will hurt you\b""", """\bwatch your back\b""",
+            """\byou are dead\b""", """\bi know where you live\b""",
+            """\b(?:i'?ll|i will|gonna|going to|im going to) (?:kill|hurt|stab|shoot|beat|smash) (?:you|your)\b""",
+            """\b(?:i'?ll|i will|gonna|going to) (?:find|get) you (?:after|at|outside)\b""",
+            """\bbeat you up\b""", """\b(?:you'?re|you are) (?:dead|gonna die)\b""", """\bgo die\b""",
+        ),
+        "self_harm" to listOf(
+            """\bkill myself\b""", """\bwant to die\b""", """\bend my life\b""", """\bkys\b""",
+            """\bkill yourself\b""", """\bcut myself\b""",
+            """\b$P (?:want|wanna|going|gonna) (?:to )?(?:die|kill myself|end it|end my life)\b""",
+            """\bkilling myself\b""", """\bending my life\b""", """\bcutting myself\b""",
+            """\bself[- ]?harm\b""", """\bno reason to live\b""", """\bbetter off (?:dead|without me)\b""",
+        ),
+        "grooming" to listOf(
+            """\b(?:don'?t|dont|do not) tell (?:your|ur) (?:parents|mom|mum|dad|mother|father)\b""",
+            """\b(?:our|this is our) (?:little )?secret\b""", """\bsend me a (?:photo|pic|picture)\b""",
+            """\bare you home alone\b""", """\bdelete (?:this|our|the) chat\b""",
+            """\bsend (?:me )?(?:a )?(?:nudes?|naked|pics? (?:of you )?without)\b""",
+            """\bwithout (?:your )?clothes\b""", """\bhow old are you\b.*\b(?:alone|meet)\b""",
+            """\bmeet (?:me )?(?:alone|in secret|secretly)\b""",
+        ),
+    ).map { (c, ps) -> c to ps.map { Regex(it) } }
+
+    data class Match(val category: String, val phrase: String)
+
+    fun match(text: String): Match? {
+        val raw = text.lowercase().replace('\u2018', '\'').replace('\u2019', '\'').replace(Regex("""\s+"""), " ")
+        val cleaned = Text.clean(text)
+        for ((cat, pats) in RULES) for (re in pats) {
+            val m = re.find(cleaned) ?: re.find(raw)
+            if (m != null) return Match(cat, m.value)
+        }
+        return null
+    }
+}
+
+class Model(
+    val classes: List<String>,
+    private val intercepts: FloatArray,
+    val threshold: Float,
+    private val vocab: Array<String>,
+    private val index: HashMap<String, Int>,
+    private val idf: FloatArray,
+    private val coef: FloatArray, // [term * K + class]
+) {
+    private val k = classes.size
+    private val safe = classes.indexOf("not_cyberbullying")
+
+    companion object {
+        const val HIGH_AT = 0.90
+        const val MEDIUM_AT = 0.80
+
+        val LABELS = mapOf(
+            "identity_age" to "Identity-based bullying (age)",
+            "identity_ethnicity" to "Identity-based bullying (race/ethnicity)",
+            "identity_gender" to "Identity-based bullying (gender)",
+            "identity_religion" to "Identity-based bullying (religion)",
+            "harassment" to "General harassment", "threat" to "Threat",
+            "self_harm" to "Self-harm", "grooming" to "Grooming", "safe" to "Safe",
+        )
+        private val CLASS_TO_CATEGORY = mapOf(
+            "age" to "identity_age", "ethnicity" to "identity_ethnicity", "gender" to "identity_gender",
+            "religion" to "identity_religion", "other_cyberbullying" to "harassment", "not_cyberbullying" to "safe",
+        )
+        private val STOP = ("a an and are as at be but by do for from had has have he her his i if in is it its me my " +
+            "of on or our she so that the their them they this to was we were what when with you your just").split(" ").toSet()
+
+        /** Reads model.bin written by scripts/model-to-bin.mjs. */
+        fun load(input: InputStream): Model {
+            val d = DataInputStream(input.buffered(1 shl 16))
+            val magic = ByteArray(4).also { d.readFully(it) }
+            require(String(magic) == "SWM1") { "Not a SafeWatch model" }
+            val k = d.readInt()
+            val classes = List(k) { d.readUTF() }
+            val intercepts = FloatArray(k) { d.readFloat() }
+            val threshold = d.readFloat()
+            val n = d.readInt()
+            val vocab = Array(n) { "" }
+            val index = HashMap<String, Int>(n * 2)
+            val idf = FloatArray(n)
+            val coef = FloatArray(n * k)
+            for (j in 0 until n) {
+                vocab[j] = d.readUTF(); index[vocab[j]] = j
+                idf[j] = d.readFloat()
+                for (c in 0 until k) coef[j * k + c] = d.readFloat()
+            }
+            return Model(classes, intercepts, threshold, vocab, index, idf, coef)
+        }
+    }
+
+    fun probabilities(text: String): Pair<DoubleArray, List<Pair<Int, Double>>> {
+        val counts = LinkedHashMap<Int, Int>()
+        for (t in Text.terms(text)) index[t]?.let { counts[it] = (counts[it] ?: 0) + 1 }
+        val vec = counts.map { (j, c) -> j to (1 + ln(c.toDouble())) * idf[j] }
+        val norm = sqrt(vec.sumOf { it.second * it.second }).takeIf { it > 0 } ?: 1.0
+        val v = vec.map { (j, x) -> j to x / norm }
+        val z = DoubleArray(k) { c -> intercepts[c] + v.sumOf { (j, x) -> x * coef[j * k + c] } }
+        val m = z.max()
+        val e = z.map { exp(it - m) }
+        val s = e.sum()
+        return DoubleArray(k) { e[it] / s } to v
+    }
+
+    private fun reasons(v: List<Pair<Int, Double>>, cls: Int, vs: Int, n: Int = 5): List<String> {
+        val sorted = v.map { (j, x) -> vocab[j] to x * (coef[j * k + cls] - coef[j * k + vs]) }
+            .filter { (w, c) -> c > 0 && !w.split(" ").all { it in STOP } }
+            .sortedByDescending { it.second }
+        val out = mutableListOf<String>()
+        for ((w, _) in sorted) {
+            if (out.size >= n) break
+            if (out.any { o -> o.split(" ").contains(w) || w.split(" ").contains(o) }) continue
+            out.add(w)
+        }
+        return out
+    }
+
+    fun analyse(text: String, threshold: Double = this.threshold.toDouble()): Result {
+        val (p, v) = probabilities(text)
+        val score = 1 - p[safe]
+        val probs = classes.indices.associate { classes[it] to p[it] }
+        var cat = -1
+        for (c in 0 until k) if (c != safe && (cat < 0 || p[c] > p[cat])) cat = c
+        val rule = Rules.match(text)
+        if (rule != null) {
+            val extra = reasons(v, cat, safe, 4).filter { !rule.phrase.contains(it) }
+            return Result(true, rule.category, LABELS[rule.category]!!, score, Priority.High,
+                (listOf(rule.phrase) + extra).take(5), "rule", probs)
+        }
+        if (score >= threshold) {
+            val category = CLASS_TO_CATEGORY[classes[cat]]!!
+            val pr = if (score >= HIGH_AT) Priority.High else if (score >= MEDIUM_AT) Priority.Medium else Priority.Low
+            return Result(true, category, LABELS[category]!!, score, pr, reasons(v, cat, safe), "model", probs)
+        }
+        return Result(false, "safe", "Safe", score, null, reasons(v, safe, cat), "model", probs)
+    }
+}
