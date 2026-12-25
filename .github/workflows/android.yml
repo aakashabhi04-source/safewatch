@@ -47,10 +47,6 @@ jobs:
           fi
           echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - name: Build APK
-        # Online sync with the parent app; both are public values set as repository variables.
-        env:
-          SAFEWATCH_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SAFEWATCH_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: gradle -p android :app:assembleRelease :app:assembleDebug
       - name: Rename
         run: |

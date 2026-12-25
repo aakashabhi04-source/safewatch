@@ -40,5 +40,9 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <!-- Network results for alert texts; only the system SMS service sends these (explicit, immutable intents). -->
+        <receiver
+            android:name=".alert.SmsResultReceiver"
+            android:exported="false" />
     </application>
 </manifest>

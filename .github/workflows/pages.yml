@@ -26,10 +26,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:app
-        # With these repository variables set the phone app uses the Supabase database; without them, on-device storage.
-        env:
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
       - name: Publish to gh-pages
         run: |
           cd dist-app

@@ -39,7 +39,9 @@ export function createBackend(): Backend {
       if (error) throw error;
     },
     async signUp(email, password) {
-      const { error } = await sb.auth.signUp({ email, password });
+      // The confirmation email links back to this app (it must be listed in Supabase > Auth > URL Configuration).
+      const emailRedirectTo = window.location.origin + window.location.pathname;
+      const { error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo } });
       if (error) throw error;
     },
     async signOut() { await sb.auth.signOut(); },

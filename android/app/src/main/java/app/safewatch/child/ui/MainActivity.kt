@@ -22,6 +22,7 @@ import androidx.core.view.isVisible
 import app.safewatch.child.R
 import app.safewatch.child.SafeWatchApp
 import app.safewatch.child.alert.SmsSender
+import app.safewatch.child.data.SmsStatus
 import app.safewatch.child.data.AlertLog
 import app.safewatch.child.data.Prefs
 import app.safewatch.child.databinding.ActivityMainBinding
@@ -109,7 +110,7 @@ class MainActivity : AppCompatActivity() {
             val (fg, bg) = when (a.priority) { "High" -> R.color.bad to R.color.bad_soft; "Medium" -> R.color.warn to R.color.warn_soft; else -> R.color.ok to R.color.ok_soft }
             row.priority.setTextColor(getColor(fg)); row.priority.background.setTint(getColor(bg))
             val ago = DateUtils.getRelativeTimeSpanString(a.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-            row.meta.text = listOf(a.app, a.sender.ifBlank { null }, ago, getString(if (a.smsSent) R.string.sms_sent else R.string.sms_not_sent))
+            row.meta.text = listOf(a.app, a.sender.ifBlank { null }, ago, getString(smsLabel(a.sms)))
                 .filterNotNull().joinToString(" · ")
             row.category.text = a.category
             row.excerpt.text = a.excerpt
@@ -236,8 +237,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun sendTest() {
         if (!SmsSender.canSend(this)) { requestPermissions(arrayOf(Manifest.permission.SEND_SMS), REQ_SMS); return }
+        // The final result (sent or failed) is shown by SmsResultReceiver when the network answers.
         val ok = SmsSender.send(this, prefs.parentNumber, getString(R.string.test_sms_text))
-        Toast.makeText(this, if (ok) getString(R.string.test_sent, prefs.parentNumber) else getString(R.string.test_failed), Toast.LENGTH_LONG).show()
+        Toast.makeText(this, if (ok) getString(R.string.test_sending) else getString(R.string.test_failed), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun smsLabel(s: SmsStatus) = when (s) {
+        SmsStatus.NotSent -> R.string.sms_not_sent
+        SmsStatus.Sending -> R.string.sms_sending
+        SmsStatus.Sent -> R.string.sms_sent
+        SmsStatus.Delivered -> R.string.sms_delivered
+        SmsStatus.Failed -> R.string.sms_failed
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

@@ -40,6 +40,19 @@ class AlertPolicyTest {
         assertTrue(policy.isNew("WhatsApp", "Ravi", "hi again"))
     }
 
+    @Test fun sameMessageAlertsAgainNextDay() {
+        assertTrue(policy.isNew("WhatsApp", "Ravi", "i will hurt you"))
+        now += 23 * AlertPolicy.HOUR
+        assertFalse(policy.isNew("WhatsApp", "Ravi", "i will hurt you"))
+        now += 2 * AlertPolicy.HOUR
+        assertTrue(policy.isNew("WhatsApp", "Ravi", "i will hurt you"))
+    }
+
+    @Test fun readsOlderSavedFormat() {
+        val p = AlertPolicy(clock = { now }, restored = "s ${"WhatsApp|Ravi|hi".hashCode()}\n")
+        assertFalse(p.isNew("WhatsApp", "Ravi", "hi"))
+    }
+
     @Test fun remembersAcrossRestarts() {
         var saved = ""
         val first = AlertPolicy(maxPerHour = 3, clock = { now }, save = { saved = it })

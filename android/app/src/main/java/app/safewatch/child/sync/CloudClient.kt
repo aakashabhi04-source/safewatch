@@ -53,7 +53,8 @@ class CloudClient(baseUrl: String, private val anonKey: String) {
             conn.useCaches = false
             conn.doOutput = true
             conn.setRequestProperty("apikey", anonKey)
-            conn.setRequestProperty("Authorization", "Bearer $anonKey")
+            // Legacy anon keys are JWTs and go in both headers; new publishable keys (sb_publishable_…) only in apikey.
+            if (anonKey.startsWith("eyJ")) conn.setRequestProperty("Authorization", "Bearer $anonKey")
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             conn.setRequestProperty("Accept", "application/json")
             val bytes = body.toByteArray(Charsets.UTF_8)

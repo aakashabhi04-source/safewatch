@@ -11,6 +11,7 @@ import app.safewatch.child.alert.SmsSender
 import app.safewatch.child.data.AlertLog
 import app.safewatch.child.data.AlertRecord
 import app.safewatch.child.data.Prefs
+import app.safewatch.child.data.SmsStatus
 import app.safewatch.child.sync.AlertUpload
 import java.util.Date
 
@@ -54,16 +55,18 @@ class MonitorService : NotificationListenerService() {
 
         val priority = result.priority!!
         val decision = policy(this).decide(priority, prefs.minPriority, msg.sender, result.category)
-        var sent = false
-        if (decision == AlertPolicy.Decision.Send) {
-            val time = DateFormat.getTimeFormat(this).format(Date())
-            sent = SmsSender.send(this, prefs.parentNumber, AlertPolicy.smsText(
-                prefs.childName, msg.app, msg.sender, result.categoryLabel, priority, msg.text, time))
-        }
+        val textParent = decision == AlertPolicy.Decision.Send
+        // Log first, so the SMS result (which arrives later) has a record to update.
         val now = System.currentTimeMillis()
         log.add(AlertRecord(now, msg.app, msg.sender, msg.text, result.categoryLabel,
-            priority.name, result.score, result.reasons, sent))
-        Log.i(SafeWatchApp.TAG, "Flagged ${result.category} ($priority) from ${msg.app}: $decision, sms=$sent")
+            priority.name, result.score, result.reasons, if (textParent) SmsStatus.Sending else SmsStatus.NotSent))
+        if (textParent) {
+            val time = DateFormat.getTimeFormat(this).format(Date(now))
+            val queued = SmsSender.send(this, prefs.parentNumber, AlertPolicy.smsText(
+                prefs.childName, msg.app, msg.sender, result.categoryLabel, priority, msg.text, time), now)
+            if (!queued) log.updateSms(now, SmsStatus.Failed)
+        }
+        Log.i(SafeWatchApp.TAG, "Flagged ${result.category} ($priority) from ${msg.app}: $decision")
 
         // Linked to the parent app: send the flagged alert there too (queued if offline).
         if (prefs.isLinked && app.sync.isEnabled) {

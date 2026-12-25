@@ -14,8 +14,26 @@ data class AlertRecord(
     val priority: String,
     val score: Double,
     val reasons: List<String>,
-    val smsSent: Boolean,
+    val sms: SmsStatus,
 )
+
+/** What happened to the text message for an alert. */
+enum class SmsStatus {
+    /** No text was due (below the minimum level, a repeat, or the hourly limit). */
+    NotSent,
+    /** Handed to the phone; waiting for the network. */
+    Sending,
+    /** Left the phone. */
+    Sent,
+    /** The parent's phone confirmed it (not every network reports this). */
+    Delivered,
+    /** The network refused it (no signal, no credit, no SIM...). */
+    Failed;
+
+    companion object {
+        fun parse(name: String?) = values().firstOrNull { it.name == name } ?: NotSent
+    }
+}
 
 /**
  * Flagged messages only, as an excerpt of at most 280 characters, deleted after the
@@ -30,6 +48,18 @@ class AlertLog(context: Context, private val retentionDays: () -> Int) {
     @Synchronized
     fun add(r: AlertRecord) {
         write(purge(read()) + r.copy(excerpt = r.excerpt.take(EXCERPT_MAX)))
+    }
+
+    /** Records the network's answer for the alert logged at [time]. A failure is never overwritten. */
+    @Synchronized
+    fun updateSms(time: Long, status: SmsStatus) {
+        val list = read()
+        val updated = list.map { r ->
+            if (r.time != time || r.sms == SmsStatus.Failed) r
+            else if (status == SmsStatus.Delivered && r.sms != SmsStatus.Sent && r.sms != SmsStatus.Sending) r
+            else r.copy(sms = status)
+        }
+        if (updated != list) write(updated)
     }
 
     @Synchronized
@@ -49,7 +79,10 @@ class AlertLog(context: Context, private val retentionDays: () -> Int) {
             val rs = o.getJSONArray("reasons")
             AlertRecord(o.getLong("time"), o.getString("app"), o.getString("sender"), o.getString("excerpt"),
                 o.getString("category"), o.getString("priority"), o.getDouble("score"),
-                List(rs.length()) { rs.getString(it) }, o.getBoolean("smsSent"))
+                List(rs.length()) { rs.getString(it) },
+                // older records only have "smsSent"
+                if (o.has("sms")) SmsStatus.parse(o.optString("sms"))
+                else if (o.optBoolean("smsSent")) SmsStatus.Sent else SmsStatus.NotSent)
         }
     }.getOrDefault(emptyList())
 
@@ -58,7 +91,7 @@ class AlertLog(context: Context, private val retentionDays: () -> Int) {
         list.takeLast(MAX_RECORDS).forEach { r ->
             arr.put(JSONObject().put("time", r.time).put("app", r.app).put("sender", r.sender).put("excerpt", r.excerpt)
                 .put("category", r.category).put("priority", r.priority).put("score", r.score)
-                .put("reasons", JSONArray(r.reasons)).put("smsSent", r.smsSent))
+                .put("reasons", JSONArray(r.reasons)).put("sms", r.sms.name))
         }
         val tmp = File(file.parentFile, "alerts.json.tmp")
         tmp.writeText(arr.toString())
