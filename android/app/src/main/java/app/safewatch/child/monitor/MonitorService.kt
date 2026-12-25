@@ -34,11 +34,15 @@ class MonitorService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         defaultSms = Telephony.Sms.getDefaultSmsPackage(this)
+        if (prefs.isConfigured && prefs.monitorSince == 0L) prefs.monitorSince = System.currentTimeMillis()
         ActiveNotice.show(this)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!prefs.isConfigured) return
+        if (prefs.monitorSince == 0L) prefs.monitorSince = System.currentTimeMillis()
+        // Old messages that were already on the phone before SafeWatch was set up are not alerted on.
+        if (sbn.postTime < prefs.monitorSince) return
         val msg = MessageExtractor.simulated(sbn) ?: run {
             val appName = MessageExtractor.appName(sbn.packageName, defaultSms) ?: return
             MessageExtractor.extract(sbn, appName)

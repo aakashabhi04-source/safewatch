@@ -85,6 +85,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })();
   }, [user, loadAll]);
 
+  // A phone app in the background misses live updates: catch up when it comes back.
+  useEffect(() => {
+    if (!user) return;
+    const onShow = () => { if (document.visibilityState === "visible") loadAll().catch(() => {}); };
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("focus", onShow);
+    return () => { document.removeEventListener("visibilitychange", onShow); window.removeEventListener("focus", onShow); };
+  }, [user, loadAll]);
+
   // Alerts from a linked child phone arrive on the server: refresh when they do.
   useEffect(() => {
     if (!user || !backend.subscribeAlerts) return;

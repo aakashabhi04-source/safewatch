@@ -68,7 +68,9 @@ export function Layout({ route, engine, children }: { route: string; engine: str
         <main className="min-w-0 flex-1">{children}</main>
       </div>
       <footer className="border-t bg-white py-5 text-center text-xs text-muted-foreground">
-        SafeWatch checks only text a parent pastes in. It never reads phones, messaging apps or accounts.
+        {backend.devices
+          ? "Alerts come from messages you check here and from child phones you link. Safe messages are never stored or uploaded; flagged ones are kept as short excerpts for review."
+          : "Messages are checked on this device. Safe messages are never stored."}
       </footer>
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
         {TABS.map(({ id, label, icon: Icon }) => (

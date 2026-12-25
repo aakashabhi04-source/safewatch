@@ -72,7 +72,7 @@ export default function ModelInfo() {
               <li><b>Safety phrase rules:</b> multi-word phrases for threats, self-harm and grooming. Any match is High priority.</li>
               <li><b>Classifier:</b> logistic regression on TF-IDF features (81,407 words and word pairs) over 6 classes.</li>
               <li><b>Risk score</b> = 1 − P(not bullying). Flag at ≥ 0.74; High ≥ 0.90, Medium ≥ 0.80, else Low.</li>
-              <li>It all runs in your browser. Message text is never sent to a server.</li>
+              <li>Every check runs on the device, in the browser or in the child app. Safe messages are never sent anywhere; only flagged excerpts are saved to the parent's private account.</li>
             </ol>
           </CardContent>
         </Card>

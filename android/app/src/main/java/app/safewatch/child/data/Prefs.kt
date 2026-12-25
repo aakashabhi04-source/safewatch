@@ -26,6 +26,11 @@ class Prefs(context: Context) {
         get() = sp.getFloat("threshold", 0.74f).toDouble()
         set(v) = sp.edit().putFloat("threshold", v.toFloat()).apply()
 
+    /** When monitoring started; notifications posted earlier (old messages reposted after install) are ignored. */
+    var monitorSince: Long
+        get() = sp.getLong("monitor_since", 0L)
+        set(v) = sp.edit().putLong("monitor_since", v).apply()
+
     var retentionDays: Int
         get() = sp.getInt("retention_days", 30)
         set(v) = sp.edit().putInt("retention_days", v).apply()

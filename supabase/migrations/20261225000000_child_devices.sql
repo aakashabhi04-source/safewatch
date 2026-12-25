@@ -96,7 +96,8 @@ begin
   v_token := encode(gen_random_bytes(32), 'hex');
   update public.devices set token_hash = encode(digest(v_token, 'sha256'), 'hex'),
          pairing_code = null, pairing_expires_at = null, paired_at = now(), last_seen_at = now(),
-         name = coalesce(nullif(trim(p_device_name), ''), name)
+         -- keep the name the parent chose; use the phone's own name only if the parent left the default
+         name = case when name = 'Child phone' then coalesce(nullif(left(trim(p_device_name), 40), ''), name) else name end
    where id = v_dev.id;
   insert into public.audit_log (user_id, action) values (v_dev.user_id, 'phone linked');
   return v_token;

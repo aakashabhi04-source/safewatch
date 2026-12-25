@@ -43,7 +43,9 @@ uses the same file names and props as shadcn/ui, so Lovable's own shadcn compone
 
 ## Privacy rules built in
 
-- Only text a signed-in parent pastes in is checked; nothing reads phones, apps or accounts.
+- Messages are checked on the device: text a parent pastes into the parent app, and new WhatsApp,
+  Instagram and SMS notifications on a child phone running the SafeWatch child app (see `android/`).
+  Only flagged messages leave the device, as excerpts sent to the parent's own account.
 - "I confirm I am allowed to check this message." must be ticked before Analyse.
 - Safe messages are never stored; only a daily count.
 - Flagged messages are stored as an excerpt of at most 280 characters and deleted after
@@ -59,3 +61,20 @@ no sarcasm detection, phrase rules not measured for recall.
 ## Tests
 
 `npm test` (add `SAFEWATCH_VERIFY=path/to/test.json` to run the scikit-learn agreement check).
+
+## Sign-up emails (custom SMTP)
+
+Supabase's built-in email service only sends to members of the Supabase project team and is
+limited to a few emails an hour, so other parents won't receive their confirmation email.
+Before inviting other parents, connect your own email provider:
+
+1. Create an SMTP account with a provider (for example Resend, Brevo, SendGrid or Amazon SES)
+   and verify the sending domain or address.
+2. In Supabase open **Authentication > Emails > SMTP Settings**, turn on **Custom SMTP** and
+   enter the host, port, username, password and sender address from the provider.
+3. In **Authentication > Rate Limits**, raise "emails sent per hour" to suit.
+4. In **Authentication > URL Configuration**, keep the Site URL and redirect URLs pointing at the
+   deployed parent app (for example `https://<user>.github.io/safewatch/` and `.../**`).
+
+For a private demo you can instead turn off **Confirm email** under Authentication > Providers >
+Email, so accounts can sign in straight away.
