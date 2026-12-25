@@ -63,6 +63,23 @@ export default function Settings() {
         </CardContent>
       </Card>
 
+      <Card className="mt-5 border-teal-200">
+        <CardHeader><CardTitle>Child's phone app (Android)</CardTitle>
+          <CardDescription>Checks new WhatsApp, Instagram and SMS messages on your child's Android phone and texts you only when one is flagged. Safe messages are ignored and never saved.</CardDescription></CardHeader>
+        <CardContent className="flex flex-col gap-3 text-sm">
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li>On the child's phone, open the download link below and download <b>SafeWatch-Child.apk</b>.</li>
+            <li>Open it and allow installing from this source when Android asks.</li>
+            <li>Open SafeWatch, enter your mobile number and a parent PIN, and tick the consent box.</li>
+            <li>Tap <b>Allow</b> on each step: notification access, sending texts, and the status notification.</li>
+            <li>Tap <b>Send test SMS</b> and check that it arrives on your phone.</li>
+          </ol>
+          <a className="inline-flex min-h-11 items-center justify-center self-start rounded-lg bg-primary px-4 font-semibold text-primary-foreground"
+            href="https://github.com/aakashabhi04-source/safewatch/releases/latest/download/SafeWatch-Child.apk" target="_blank" rel="noreferrer">Download for Android</a>
+          <p className="break-all text-xs text-muted-foreground">github.com/aakashabhi04-source/safewatch/releases/latest</p>
+        </CardContent>
+      </Card>
+
       <Card className="mt-5 border-red-200">
         <CardHeader><CardTitle className="text-red-800">Delete all my data</CardTitle>
           <CardDescription>Permanently deletes every alert, safe-check count and audit entry in your account. This cannot be undone.</CardDescription></CardHeader>
