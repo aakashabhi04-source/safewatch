@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 196 45% 97%;
+    --foreground: 200 40% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 200 40% 14%;
+    --primary: 186 72% 32%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 205 80% 94%;
+    --secondary-foreground: 205 60% 25%;
+    --muted: 200 30% 94%;
+    --muted-foreground: 200 15% 40%;
+    --accent: 176 55% 92%;
+    --accent-foreground: 186 72% 22%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 200 30% 88%;
+    --input: 200 30% 84%;
+    --ring: 186 72% 32%;
+    --radius: 0.9rem;
+  }
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+  h1, h2, h3 { @apply font-display; }
+}
+mark.reason { @apply rounded bg-amber-200 px-0.5 text-amber-950; }

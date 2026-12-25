@@ -1,0 +1,61 @@
+# SafeWatch – AI Parental Monitoring for Cyberbullying and Unsafe Content
+
+React + TypeScript + Tailwind + shadcn-style UI, with Supabase for auth and database.
+Detection runs in the browser (`src/lib/engine.ts`), so message text is never sent to a server.
+
+## What's inside
+
+| Path | What it is |
+| --- | --- |
+| `src/lib/engine.ts` | Detection engine: text cleaning, safety phrase rules, logistic-regression classifier, keyword fallback. Replace this file to swap the detector. |
+| `public/model.json` | The trained classifier (81,407 TF-IDF words and word pairs, 6 classes). Format: `classes, vocabulary, idf, coefficients, intercepts, threshold`. |
+| `src/lib/store.tsx` | App logic: privacy rules, audit log, retention purge on load, demo seed for new accounts. |
+| `src/lib/backend/supabase.ts` | Supabase auth + database (default build). |
+| `src/lib/backend/claude.ts` | Alternative backend used by the hosted Claude version (`npm run build:claude`). |
+| `src/pages/*` | Login, Dashboard, Check a message, Alert detail, Safety guidance, Audit log, Settings, Model info. |
+| `supabase/migrations/*.sql` | Tables, Row Level Security on every table, `increment_safe_count`, nightly retention purge via pg_cron. |
+| `supabase/functions/retention-purge` | Optional Edge Function alternative to pg_cron. |
+| `scripts/export_model.py` | Re-exports `model.json` from `prototype/model/classifier.joblib`. |
+| `src/test/engine.test.ts` | Engine tests, including a check that the browser model matches scikit-learn on the 6,901-tweet test set. |
+
+## Phone app (installable, no server needed)
+
+`npm run build:app` builds an installable web app (PWA) into `dist-app/`: home-screen icon, full-screen,
+works offline, parent PIN sign-in, and every alert and setting kept only on the phone
+(`src/lib/backend/local.ts`). The GitHub Actions workflow in `.github/workflows/pages.yml` publishes it to
+GitHub Pages on every push to `main` once the repository is public.
+
+On the phone: open the link, then Safari > Share > Add to Home Screen (iPhone) or Chrome > ⋮ > Install app (Android).
+
+## Run it with Supabase
+
+1. Create a Supabase project. In SQL editor, run `supabase/migrations/20261220000000_safewatch.sql`
+   (enable the `pg_cron` extension first, under Database > Extensions).
+2. Copy `.env.example` to `.env` and fill in your project URL and anon key.
+3. `npm install` then `npm run dev`.
+
+## Import into Lovable
+
+Lovable imports projects from GitHub. Push this folder to a new GitHub repository, then in Lovable
+open the project from that repository (or create a project and connect it to the repo), connect
+Supabase from Lovable's Supabase integration, and run the migration above. `src/components/ui`
+uses the same file names and props as shadcn/ui, so Lovable's own shadcn components can replace them.
+
+## Privacy rules built in
+
+- Only text a signed-in parent pastes in is checked; nothing reads phones, apps or accounts.
+- "I confirm I am allowed to check this message." must be ticked before Analyse.
+- Safe messages are never stored; only a daily count.
+- Flagged messages are stored as an excerpt of at most 280 characters and deleted after
+  `retention_days` (default 30), nightly and on each page load. Any alert can be deleted at once.
+- The audit log has no column for message text.
+
+## Measured results (held-out test set, 6,901 tweets)
+
+Accuracy 84.7%, macro F1 0.841, alert F1 0.911 (precision 0.952, recall 0.874), false-positive rate 21%.
+Old keyword list: recall 0.157. Known limits: English tweets only, not tested on Tamil/Tanglish,
+no sarcasm detection, phrase rules not measured for recall.
+
+## Tests
+
+`npm test` (add `SAFEWATCH_VERIFY=path/to/test.json` to run the scikit-learn agreement check).
