@@ -69,7 +69,7 @@ export default function ModelInfo() {
           <CardContent>
             <ol className="list-decimal space-y-2 pl-5 text-sm">
               <li><b>Text cleaning:</b> lowercase, URLs and @mentions replaced, leetspeak normalised (3→e, 1→i, 0→o, @→a, $→s), repeated letters squashed, slang expanded.</li>
-              <li><b>Safety phrase rules:</b> multi-word phrases for threats, self-harm and grooming (always High priority), and for common insults such as "everyone hates you" (Medium, or High if the model agrees).</li>
+              <li><b>Safety phrase rules:</b> multi-word phrases for self-harm and grooming (always High priority), threats (High, or Medium when the message reads as a joke, such as "lol" or "jk"), and common insults such as "everyone hates you" (Medium, or High if the model agrees).</li>
               <li><b>Short insults:</b> a message of 8 words or fewer is only given an identity label (age, ethnicity, gender, religion) if it contains identity words; otherwise it is general harassment.</li>
               <li><b>Classifier:</b> logistic regression on TF-IDF features (81,407 words and word pairs) over 6 classes.</li>
               <li><b>Risk score</b> = 1 − P(not bullying). Flag at ≥ 0.74; High ≥ 0.90, Medium ≥ 0.80, else Low.</li>
