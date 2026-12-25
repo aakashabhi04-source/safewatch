@@ -18,27 +18,41 @@ Detection runs in the browser (`src/lib/engine.ts`), so message text is never se
 | `scripts/export_model.py` | Re-exports `model.json` from `prototype/model/classifier.joblib`. |
 | `src/test/engine.test.ts` | Engine tests, including a check that the browser model matches scikit-learn on the 6,901-tweet test set. |
 
-## Phone app (installable, no server needed)
+## Parent app (installable web app)
 
-`npm run build:app` builds an installable web app (PWA) into `dist-app/`: home-screen icon, full-screen,
-works offline, parent PIN sign-in, and every alert and setting kept only on the phone
-(`src/lib/backend/local.ts`). The GitHub Actions workflow in `.github/workflows/pages.yml` rebuilds it on every push to `main` and
-publishes it to the `gh-pages` branch, served at https://aakashabhi04-source.github.io/safewatch/
+`npm run build:app` builds the parent app into `dist-app/` as an installable web app (PWA):
+home-screen icon, full screen, and it still opens offline with the last data it loaded.
+The GitHub Actions workflow in `.github/workflows/pages.yml` rebuilds it on every push to `main`
+and publishes it to the `gh-pages` branch, served at https://aakashabhi04-source.github.io/safewatch/
 
-On the phone: open the link, then Safari > Share > Add to Home Screen (iPhone) or Chrome > ⋮ > Install app (Android).
+The published build uses Supabase (settings in `.env.app`): parents sign up and sign in with
+email and password, and alerts from linked child phones (`android/`) arrive in the same account.
+Without Supabase settings, `build:app` falls back to an on-device version with a parent PIN that
+keeps everything on the phone (`src/lib/backend/local.ts`) and cannot link child phones.
 
-## Run it with Supabase
+On the phone: open the link, then Safari > Share > Add to Home Screen (iPhone) or
+Chrome > ⋮ > Install app (Android). A new deploy shows the next time the app is opened online.
 
-1. Create a Supabase project. In SQL editor, run `supabase/migrations/20261220000000_safewatch.sql`
-   (enable the `pg_cron` extension first, under Database > Extensions).
-2. Copy `.env.example` to `.env` and fill in your project URL and anon key.
-3. `npm install` then `npm run dev`.
+## Supabase setup
+
+1. Create a Supabase project. Under **Database > Extensions** enable `pg_cron`.
+2. In the **SQL editor**, run both migrations in order:
+   `supabase/migrations/20261220000000_safewatch.sql` (tables, Row Level Security, retention purge),
+   then `supabase/migrations/20261225000000_child_devices.sql` (child phone linking and alerts).
+   `supabase-setup.sql`, where provided, is the same two files in one, for a single paste.
+3. In **Authentication > URL Configuration**, set the Site URL to the deployed parent app
+   (for example `https://<user>.github.io/safewatch/`) and add it as a redirect URL with `**`
+   (`https://<user>.github.io/safewatch/**`), plus `http://localhost:5173/**` for local work.
+   Confirmation and password reset emails link back to these addresses.
+4. Copy `.env.example` to `.env` (local) or `.env.app` (PWA build) and fill in the project URL
+   and anon (publishable) key.
+5. `npm install`, then `npm run dev` or `npm run build:app`.
 
 ## Import into Lovable
 
 Lovable imports projects from GitHub. Push this folder to a new GitHub repository, then in Lovable
 open the project from that repository (or create a project and connect it to the repo), connect
-Supabase from Lovable's Supabase integration, and run the migration above. `src/components/ui`
+Supabase from Lovable's Supabase integration, and run the migrations above. `src/components/ui`
 uses the same file names and props as shadcn/ui, so Lovable's own shadcn components can replace them.
 
 ## Privacy rules built in
@@ -78,3 +92,22 @@ Before inviting other parents, connect your own email provider:
 
 For a private demo you can instead turn off **Confirm email** under Authentication > Providers >
 Email, so accounts can sign in straight away.
+
+## Demo checklist
+
+Before the demo:
+
+1. Create the parent account and open the confirmation email well in advance, then sign in once
+   on the demo device. The app starts with five example alerts; remove them from the dashboard
+   with **Remove example alerts** if you want an empty start.
+2. On the child's Android phone, install the APK from **Child phones** (scan the QR code). If Play
+   Protect warns, choose **More details > Install anyway**. Then in **Settings > Apps > SafeWatch**,
+   open ⋮ and choose **Allow restricted settings**, otherwise Android blocks notification access.
+3. Open the child app and grant notification access and SMS permission.
+4. In the parent app open **Child phones**, make a code and type it in the child app's
+   **Link with code**.
+5. Tap **Send test SMS** in the child app and check that it arrives.
+
+For each rehearsal, use fresh wording for the test messages, or tap **Clear test history** in the
+child app first: it skips messages it has already checked and limits texts per hour. At the end,
+tap **Unlink** in the child app and remove the phone under **Child phones** in the parent app.

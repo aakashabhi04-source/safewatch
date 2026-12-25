@@ -41,12 +41,19 @@ export interface Backend {
   pinAuth?: boolean;
   hasAccount?(): boolean;
   currentUser(): Promise<AppUser | null>;
-  onAuthChange(cb: (u: AppUser | null) => void): () => void;
+  /** `event` is the auth event name where the backend has one (e.g. "PASSWORD_RECOVERY") */
+  onAuthChange(cb: (u: AppUser | null, event?: string) => void): () => void;
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string): Promise<void>;
   /** sends the sign-up confirmation email again (email backends only) */
   resendConfirmation?(email: string): Promise<void>;
   signOut(): Promise<void>;
+  /** emails a password reset link (email backends only) */
+  resetPassword?(email: string): Promise<void>;
+  /** sets a new password for the signed-in user, e.g. after a reset link */
+  updatePassword?(password: string): Promise<void>;
+  /** error from an auth link the app was opened with (e.g. an expired confirmation link) */
+  authRedirectError?: { code: string; message: string } | null;
 
   listAlerts(): Promise<Alert[]>;
   createAlert(a: NewAlert): Promise<Alert>;
@@ -69,7 +76,7 @@ export interface Backend {
   /* Linked child phones (online backends only) */
   devices?: {
     list(): Promise<Device[]>;
-    /** one-time 6-digit code, valid 10 minutes */
+    /** one-time pairing code (8 characters, no dash), valid 10 minutes */
     createPairingCode(name: string): Promise<string>;
     remove(id: string): Promise<void>;
   };

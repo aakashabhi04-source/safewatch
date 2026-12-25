@@ -67,7 +67,7 @@ jobs:
           path: SafeWatch-Child*.apk
       - name: Publish release
         # Only builds signed with the stable key are released, so every release installs as an update.
-        if: env.STABLE_KEY == 'true'
+        if: env.STABLE_KEY == 'true' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: child-app-v1.0.${{ github.run_number }}

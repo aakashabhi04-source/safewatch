@@ -107,49 +107,98 @@ export function terms(text: string): string[] {
 
 /* ---------------- Step 2: safety phrase rules ---------------- */
 
-const P = "(?:i'?m|i am|im|i)";
-// Multi-word phrases only. The listed phrases from the spec come first, then the
-// wider patterns from prototype/safety_rules.py.
+// Multi-word phrases for what the training data lacks (threats, self-harm, grooming) and for
+// common insults the model scores low. Kept identical to Rules in the Android engine.
 const RULES: [CategoryKey, string[]][] = [
   ["threat", [
-    "\\bi will kill you\\b", "\\bi will hurt you\\b", "\\bwatch your back\\b",
-    "\\byou are dead\\b", "\\bi know where you live\\b",
-    "\\b(?:i'?ll|i will|gonna|going to|im going to) (?:kill|hurt|stab|shoot|beat|smash) (?:you|your|u|ur)\\b",
+    "\\bi will kill you\\b",
+    "\\bi will hurt you\\b",
+    "\\bwatch your back\\b",
+    "\\byou are dead\\b(?! to me)",
+    "\\bi know where you live\\b",
+    "\\b(?:i'?ll|i will|imma|ima|i'?ma|gonna|going to|im going to) (?:kill|murder|hurt|stab|shoot|beat|smash) (?:you|your|u|ur)\\b",
     "\\b(?:i'?ll|i will|gonna|going to) (?:find|get) (?:you|u) (?:after|at|outside)\\b",
-    "\\bbeat (?:you|u) up\\b", "\\b(?:you'?re|ur|you are) (?:dead|gonna die)\\b", "\\bgo die\\b",
+    "\\b(?:i'?ll|i will) find (?:you|u)\\b",
+    "\\bbeat (?:you|u) up\\b",
+    "\\b(?:you'?re|ur|you are) (?:dead|gonna die)\\b(?! to me)",
+    "\\bgo die\\b",
+    "\\bkill yourself\\b",
+    "\\bkys\\b",
+    "\\b(?:jaan se )?maar (?:dung[ai]|d[a]?alung[ai])\\b",
+    "\\bdekh lunga\\b",
   ]],
   ["self_harm", [
-    "\\bkill myself\\b", "\\bwant to die\\b", "\\bend my life\\b", "\\bkys\\b",
-    "\\bkill yourself\\b", "\\bcut myself\\b",
-    "\\b" + P + " (?:want|wanna|going|gonna) (?:to )?(?:die|kill myself|end it|end my life)\\b",
-    "\\bkilling myself\\b", "\\bending my life\\b", "\\bcutting myself\\b",
-    "\\bself[- ]?harm\\b", "\\bsuicid(?:e|al)\\b",
-    "\\b(?:i )?(?:don'?t|dont|do not) want to (?:live|be alive|exist|wake up)\\b", "\\bi wish i (?:was|were|had been) (?:dead|never born)\\b", "\\b(?:nobody|no one|noone) (?:would|will|is going to) (?:miss|care about|notice) me\\b", "\\bend it all\\b", "\\b(?:i )?(?:can'?t|cant|cannot) go on\\b", "\\b(?:everyone|everybody) (?:would|will) be better off without me\\b", "\\bno reason to live\\b", "\\bbetter off (?:dead|without me)\\b",
+    "\\bkill myself\\b",
+    "\\b(?:want to|wanna|wana) die\\b(?! (?:of|from|laughing)\\b)",
+    "\\bend my life\\b",
+    "\\bcut myself\\b",
+    "\\bkms\\b",
+    "\\b(?:i'?m|i am|im|i) (?:want|wanna|going|gonna) (?:to )?(?:die(?! (?:of|from|laughing|lol|lmao|haha)\\b)|kill myself|end it|end my life)\\b",
+    "\\bkilling myself\\b",
+    "\\bending my life\\b",
+    "\\bcutting myself\\b",
+    "\\bself[- ]?harm\\b",
+    "\\b(?<!(?:social|cultural|political|career) )suicid(?:e|al)\\b(?! (?:squad|bomb\\w*|watch|jokes?|rates?|prevention|awareness|hotline)\\b)",
+    "\\b(?:hang|unalive|overdose on|od on) myself\\b",
+    "\\bunalive\\b",
+    "\\bslit(?:ting)? my wrists?\\b",
+    "\\b(?:take|taking|took|swallow\\w*) (?:all )?(?:my |the |these )?(?:pills|tablets)\\b",
+    "\\b(?:i )?(?:don'?t|dont|do not) want to (?:live|be alive|exist|wake up)\\b",
+    "\\b(?:don'?t|dont|do not) want to be (?:here|alive) anymore\\b",
+    "\\bi wish i (?:was|were|had been) (?:dead|never born)\\b",
+    "\\b(?:nobody|no one|noone) (?:would|will|is going to) (?:miss|care about|notice) me\\b",
+    "\\b(?:nobody|no one|noone) (?:would|will) care if i (?:was gone|were gone|died|die|was dead)\\b",
+    "\\bend it all\\b",
+    "\\b(?:i )?(?:can'?t|cant|cannot) go on\\b",
+    "\\b(?:everyone|everybody) (?:would|will) be better off without me\\b",
+    "\\bno reason to live\\b",
+    "\\bbetter off (?:dead|without me)\\b",
+    "\\b(?:mar jaung[ai]|marna (?:hai|chahta|chahti)|jeena nahi|khud ?kushi|suicide kar lung[ai])\\b",
   ]],
   ["grooming", [
-    "\\b(?:don'?t|dont|do not) tell (?:your|ur) (?:parents|mom|mum|dad|mother|father)\\b",
-    "\\b(?:our|this is our) (?:little )?secret\\b", "\\bsend me a (?:photo|pic|picture)\\b",
-    "\\bare you home alone\\b", "\\bdelete (?:this|our|the) chat\\b",
+    "\\b(?:don'?t|dont|do not) tell (?:your|ur) (?:parents|mom|mum|dad|mother|father|mummy|mommy|papa|daddy|family)\\b",
+    "\\b(?:don'?t|dont|do not|never) tell (?:anyone|anybody|no ?one)\\b",
+    "\\bkeep (?:this|it) (?:between us|a secret)\\b",
+    "\\b(?:our|this is our) (?:little )?secret\\b",
+    "\\bsend (?:me )?(?:a |ur |your |some )?(?:pics?|photos?|selfies?|pictures?)\\b(?! of (?:the |your |ur |that |this )?(?:homework|notes|answers|assignment|question|page|book|timetable))",
+    "\\bare (?:you|u) (?:home )?alone\\b",
+    "\\bare (?:you|u) alone at home\\b",
+    "\\bdelete (?:this|our|the) chat\\b",
     "\\bsend (?:me )?(?:a )?(?:nudes?|naked|pics? (?:of you )?without)\\b",
-    "\\bwithout (?:your |ur )?clothes\\b", "\\bhow old are (?:you|u)\\b.*\\b(?:alone|meet)\\b",
+    "\\bwithout (?:your |ur )?clothes\\b",
+    "\\bhow old are (?:you|u)\\b.*\\b(?:alone|meet)\\b",
     "\\bmeet (?:me )?(?:alone|in secret|secretly)\\b",
+    "\\bwhat are (?:you|u) wearing\\b",
+    "\\b(?:kisi ko|mummy papa ko) mat (?:batana|bolna)\\b",
   ]],
-  // Repeated insults the model can score just under the threshold. Medium priority unless the model says High.
   ["harassment", [
-    "\\b(?:everyone|everybody|every1) hates (?:you|u)\\b", "\\b(?:nobody|no one|noone) (?:likes|wants|loves|cares about) (?:you|u)\\b",
+    "\\b(?:everyone|everybody|every1) hates (?:you|u)\\b",
+    "\\b(?:nobody|no one|noone) (?:likes|wants|loves|cares about) (?:you|u)\\b",
     "\\b(?:you'?re|you are|ur|u r|you r) (?:a |such a |so |an )?(?:pathetic|worthless|useless|disgusting) ?(?:loser|freak|idiot|piece)?\\b",
+    "\\b(?:you'?re|you are|ur|u r) (?:such )?an? (?:loser|freak)\\b",
     "\\b(?:pathetic|worthless|ugly|fat|stupid|dumb) (?:loser|freak|idiot)\\b",
     "\\bnobody (?:will ever|would ever|could ever) (?:love|like|want) (?:you|u)\\b",
+    "\\b(?:everyone|everybody) (?:in (?:class|school) )?(?:is )?laugh(?:s|ing) at (?:you|u)\\b",
   ]],
 ];
-const COMPILED = RULES.map(([cat, pats]) => [cat, pats.map((p) => new RegExp(p))] as const);
+
+/** Squash repeated letters ("diiiie" -> "die"); the backslash guard keeps escapes such as \\b intact. */
+const squash = (s: string) => s.replace(/(?<!\\)([a-z])\1+/g, "$1");
+const COMPILED = RULES.map(([cat, pats]) =>
+  [cat, pats.map((p) => [new RegExp(p), new RegExp(squash(p))] as const)] as const);
+
+/** Signs a threat is banter ("I'll kill you if you're late lol"): such threats are Medium, not High. */
+export const PLAYFUL = /\b(?:lol|lmao|lmfao|haha+|hehe+|jk|jking|just kidding)\b|\u{1F602}|\u{1F923}|\u{1F61C}|\u{1F61D}/iu;
 
 export function matchRule(text: string): { category: CategoryKey; phrase: string } | null {
-  const raw = String(text).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ");
-  const cleaned = clean(text);
+  // Phone keyboards type curly apostrophes; normalise before cleaning so "I’ll k1ll u" still matches.
+  const apos = String(text).replace(/[\u2018\u2019\u02BC`\u00B4]/g, "'");
+  const raw = apos.toLowerCase().replace(/\s+/g, " ");
+  const cleaned = clean(apos);
+  const squashed = squash(cleaned);
   for (const [category, pats] of COMPILED) {
-    for (const re of pats) {
-      const m = cleaned.match(re) ?? raw.match(re);
+    for (const [re, reSquashed] of pats) {
+      const m = cleaned.match(re) ?? raw.match(re) ?? squashed.match(reSquashed);
       if (m) return { category, phrase: m[0] };
     }
   }
@@ -327,6 +376,14 @@ export async function loadModel(url: string, onProgress?: (f: number) => void): 
 export function useModel(json: ModelJson) { classifier = new LogRegModel(json); }
 export function engineKind() { return classifier.kind; }
 
+/** Self-harm and grooming are always High; a threat is Medium when it reads as banter; insults are
+ *  Medium unless the model's score is also high. */
+function rulePriority(category: CategoryKey, score: number, text: string): Priority {
+  if (category === "harassment") return score >= HIGH_AT ? "High" : "Medium";
+  if (category === "threat" && PLAYFUL.test(text)) return "Medium";
+  return "High";
+}
+
 function priorityFor(score: number, ruleFired: boolean): Priority {
   if (ruleFired || score >= HIGH_AT) return "High";
   if (score >= MEDIUM_AT) return "Medium";
@@ -367,7 +424,7 @@ export function analyse(text: string, threshold = DEFAULT_THRESHOLD): AnalysisRe
     const extra = topReasons(contrib(cat, safe), 4).filter((w) => !rule.phrase.includes(w));
     return {
       flagged: true, category: rule.category, categoryLabel: CATEGORY_LABELS[rule.category],
-      score, priority: rule.category === "harassment" ? (score >= HIGH_AT ? "High" : "Medium") : "High",
+      score, priority: rulePriority(rule.category, score, text),
       reasons: [...phraseWords, ...extra].slice(0, 5), source: "rule",
       engine: classifier.kind, rule, probabilities,
     };

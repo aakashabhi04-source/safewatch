@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Phone, Globe } from "lucide-react";
+import { useRoute } from "@/lib/router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageTitle } from "@/components/bits";
 import { GROUPS } from "./Dashboard";
@@ -49,6 +51,13 @@ const SECTIONS: Record<string, { intro: string; talk: string[]; evidence?: strin
 };
 
 export default function Guidance() {
+  // #guidance/<key> opens the page at that section's card
+  const section = useRoute().param;
+  useEffect(() => {
+    if (!section) return;
+    const t = requestAnimationFrame(() => document.getElementById("g-" + section)?.scrollIntoView());
+    return () => cancelAnimationFrame(t);
+  }, [section]);
   return (
     <div>
       <PageTitle title="Safety guidance" sub="Practical steps for parents for each kind of alert. Every alert should be reviewed by an adult before acting." />

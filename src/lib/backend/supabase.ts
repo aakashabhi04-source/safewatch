@@ -1,5 +1,16 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Alert, AppUser, AuditEntry, Backend, Device, Settings } from "../types";
+import { isNetworkError } from "./net";
+
+/** Supabase auth redirects put `#access_token=…` or `#error=…` in the URL. */
+const isAuthHash = (h: string) => /(^#|&)(access_token|error|error_code|error_description)=/.test(h);
+
+/** Reads `#error=…&error_code=…&error_description=…` from an auth link, if the app was opened with one. */
+function readRedirectError(hash: string): { code: string; message: string } | null {
+  const p = new URLSearchParams(hash.replace(/^#/, ""));
+  if (!p.get("error") && !p.get("error_code") && !p.get("error_description")) return null;
+  return { code: p.get("error_code") || p.get("error") || "unknown", message: p.get("error_description") || "" };
+}
 
 /**
  * Supabase backend. Row Level Security (supabase/migrations) limits every
@@ -10,13 +21,31 @@ export function createBackend(): Backend {
   const url = import.meta.env.VITE_SUPABASE_URL as string;
   const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
   if (!url || !key) throw new Error("Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY");
+  // Read before the client starts, which may clear the hash once it has taken the session from it.
+  const startHash = window.location.hash;
   const sb: SupabaseClient = createClient(url, key);
+  // Once the client has finished with an auth redirect, drop it from the address bar.
+  sb.auth.getSession().finally(() => {
+    const h = window.location.hash;
+    if (isAuthHash(h) || (isAuthHash(startHash) && (h === "" || h === "#"))) {
+      history.replaceState(history.state, "", window.location.pathname + window.location.search);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    }
+  });
   const toUser = (u: { id: string; email?: string } | null | undefined): AppUser | null =>
     u ? { id: u.id, email: u.email } : null;
+  /** getSession, but never waiting more than a few seconds: with an expired token and no
+   *  connection supabase-js keeps retrying the refresh for about 25 seconds. */
+  const quickSession = async () => {
+    if (!navigator.onLine) return { session: null, error: Object.assign(new Error("offline"), { name: "AuthRetryableFetchError" }) };
+    const timeout = new Promise<{ session: null; error: Error }>((resolve) =>
+      setTimeout(() => resolve({ session: null, error: Object.assign(new Error("Load failed: timeout"), { name: "AuthRetryableFetchError" }) }), 4000));
+    const real = sb.auth.getSession().then(({ data, error }) => ({ session: data.session, error }));
+    return Promise.race([real, timeout]);
+  };
   const uid = async () => {
-    // getSession reads the saved session, so this also works offline.
-    const { data } = await sb.auth.getSession();
-    const user = data.session?.user ?? savedUser();
+    const { session } = await quickSession();
+    const user = session?.user ?? savedUser();
     if (!user) throw new Error("Not signed in");
     return user.id;
   };
@@ -31,24 +60,31 @@ export function createBackend(): Backend {
     } catch { /* ignore */ }
     return null;
   };
-  const check = <T,>(r: { data: T; error: unknown }) => {
-    if (r.error) throw r.error;
+  /** Throws a real Error (keeping code, details, hint) so callers can read `.message`. */
+  const check = <T,>(r: { data: T; error: { message: string } | null }) => {
+    if (r.error) throw Object.assign(new Error(r.error.message), r.error);
     return r.data;
   };
+  const appUrl = () => window.location.origin + window.location.pathname;
 
   return {
     kind: "supabase",
     passwordAuth: true,
+    authRedirectError: readRedirectError(startHash),
     async currentUser() {
-      const { data } = await sb.auth.getSession();
-      // Offline with an expired session the token can't be refreshed: stay signed in on the saved
-      // session (data is then read from this device) and refresh once the connection is back.
-      return toUser(data.session?.user) ?? (navigator.onLine ? null : savedUser());
+      const { session, error } = await quickSession();
+      const u = toUser(session?.user);
+      if (u) return u;
+      // An expired session that can't be refreshed because the server is unreachable: stay signed in
+      // on the saved session (data is then read from this device) and refresh once the connection is
+      // back. navigator.onLine can't be trusted here (iOS reports online behind a dead connection).
+      if (isNetworkError(error) || !navigator.onLine) return savedUser();
+      return null;
     },
     onAuthChange(cb) {
       const { data } = sb.auth.onAuthStateChange((event, s) => {
         if (!s && event === "SIGNED_OUT" && !signingOut && !navigator.onLine) return; // failed refresh while offline
-        cb(toUser(s?.user));
+        cb(toUser(s?.user), event);
       });
       return () => data.subscription.unsubscribe();
     },
@@ -58,18 +94,32 @@ export function createBackend(): Backend {
     },
     async signUp(email, password) {
       // The confirmation email links back to this app (it must be listed in Supabase > Auth > URL Configuration).
-      const emailRedirectTo = window.location.origin + window.location.pathname;
-      const { error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo } });
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } });
       if (error) throw error;
+      // With email confirmation on, an existing address returns a placeholder user with no identities.
+      if (data.user && data.user.identities?.length === 0)
+        throw new Error("This email already has an account. Sign in instead, or reset your password.");
     },
     async resendConfirmation(email) {
-      const emailRedirectTo = window.location.origin + window.location.pathname;
-      const { error } = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo } });
+      const { error } = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: appUrl() } });
+      if (error) throw error;
+    },
+    async resetPassword(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
+      if (error) throw error;
+    },
+    async updatePassword(password) {
+      const { error } = await sb.auth.updateUser({ password });
       if (error) throw error;
     },
     async signOut() {
+      // "local" clears this device's session without needing the server, so it also works offline.
       signingOut = true;
-      try { await sb.auth.signOut(); } finally { signingOut = false; }
+      try {
+        const { error } = await sb.auth.signOut({ scope: "local" });
+        // The session is removed before the server is told, so an error only matters if it is still here.
+        if (error && savedUser()) throw error;
+      } finally { signingOut = false; }
     },
 
     async listAlerts() {
@@ -131,10 +181,16 @@ export function createBackend(): Backend {
     },
 
     subscribeAlerts(cb) {
-      const ch = sb.channel("alerts-live")
-        .on("postgres_changes", { event: "*", schema: "public", table: "alerts" }, () => cb())
-        .subscribe();
-      return () => { sb.removeChannel(ch); };
+      let ch: ReturnType<typeof sb.channel> | null = null;
+      let closed = false;
+      uid().then((id) => {
+        if (closed) return;
+        // A fresh name each time: re-subscribing under a name still being removed would get a dead channel.
+        ch = sb.channel(`alerts-${id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "alerts", filter: `user_id=eq.${id}` }, () => cb())
+          .subscribe();
+      }).catch(() => { /* not signed in */ });
+      return () => { closed = true; if (ch) sb.removeChannel(ch); };
     },
   };
 }

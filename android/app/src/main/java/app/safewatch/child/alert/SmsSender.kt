@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.telephony.SmsManager
 import android.util.Log
@@ -47,8 +48,8 @@ object SmsSender {
             val delivered = ArrayList<PendingIntent>()
             for (i in parts.indices) {
                 val last = i == parts.size - 1
-                sent += result(context, ACTION_SENT, recordTime, last)
-                delivered += result(context, ACTION_DELIVERED, recordTime, last)
+                sent += result(context, ACTION_SENT, recordTime, i, last)
+                delivered += result(context, ACTION_DELIVERED, recordTime, i, last)
             }
             sms.sendMultipartTextMessage(number, null, parts, sent, delivered)
             true
@@ -58,10 +59,14 @@ object SmsSender {
         }
     }
 
-    private fun result(context: Context, action: String, recordTime: Long, last: Boolean): PendingIntent {
+    private fun result(context: Context, action: String, recordTime: Long, part: Int, last: Boolean): PendingIntent {
+        val requestCode = requestCodes.incrementAndGet()
+        // A unique data URI gives each PendingIntent its own identity, so an older unfired one
+        // with the same request code (e.g. from before a restart) is never reused.
         val intent = Intent(context, SmsResultReceiver::class.java).setAction(action)
+            .setData(Uri.parse("safewatch://sms/$action/$recordTime/$part/$requestCode"))
             .putExtra(EXTRA_RECORD, recordTime).putExtra(EXTRA_TEST, recordTime == 0L).putExtra(EXTRA_LAST, last)
-        return PendingIntent.getBroadcast(context, requestCodes.incrementAndGet(), intent,
+        return PendingIntent.getBroadcast(context, requestCode, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT)
     }
 }

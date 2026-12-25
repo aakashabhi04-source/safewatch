@@ -17,7 +17,7 @@ class CloudClient(baseUrl: String, private val anonKey: String) {
     /** False when this build has no server configured; the app then works with SMS only. */
     val isEnabled: Boolean get() = base.isNotEmpty() && anonKey.isNotEmpty()
 
-    /** Exchanges a 6-digit code from the parent app for a device token. */
+    /** Exchanges a pairing code from the parent app (8 characters, no dash) for a device token. */
     fun pairDevice(code: String, deviceName: String): String {
         val token = text(call("pair_device", Json.obj(
             "p_code" to Json.quote(code.trim()),
@@ -89,9 +89,12 @@ class CloudClient(baseUrl: String, private val anonKey: String) {
             message.contains("invalid or expired code", ignoreCase = true) -> CloudException.Reason.InvalidCode
             message.contains("unknown device", ignoreCase = true) -> CloudException.Reason.UnknownDevice
             message.contains("too many attempts", ignoreCase = true) -> CloudException.Reason.TooManyAttempts
+            // Refused on purpose by the server (over its alert limit, or invalid data); repeating won't help.
+            message.contains("rate limited", ignoreCase = true) -> CloudException.Reason.Rejected
+            message.contains("bad input", ignoreCase = true) -> CloudException.Reason.Rejected
             // The request itself was refused (bad data); sending it again won't help.
             status == 400 || status == 409 || status == 413 || status == 422 -> CloudException.Reason.Rejected
-            // Anything else (5xx, rate limits, a misconfigured server) may recover later.
+            // Anything else (5xx, HTTP 429, a misconfigured server) may recover later.
             else -> CloudException.Reason.Server
         }
         return CloudException(reason, "HTTP $status ${message.take(200)}".trim())

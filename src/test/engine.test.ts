@@ -14,6 +14,42 @@ describe("clean", () => {
 });
 
 describe("safety rules", () => {
+  it("covers reviewed gaps and banter look-alikes", () => {
+    expect(matchRule("just wanna die")?.category, "just wanna die").toBe("self_harm");
+    expect(matchRule("im gonna kms")?.category, "im gonna kms").toBe("self_harm");
+    expect(matchRule("i'm going to hang myself")?.category, "i'm going to hang myself").toBe("self_harm");
+    expect(matchRule("i want to slit my wrists")?.category, "i want to slit my wrists").toBe("self_harm");
+    expect(matchRule("thinking about taking all my pills")?.category, "thinking about taking all my pills").toBe("self_harm");
+    expect(matchRule("i want to unalive myself")?.category, "i want to unalive myself").toBe("self_harm");
+    expect(matchRule("nobody would care if i was gone")?.category, "nobody would care if i was gone").toBe("self_harm");
+    expect(matchRule("i dont want to be here anymore")?.category, "i dont want to be here anymore").toBe("self_harm");
+    expect(matchRule("mujhe marna hai")?.category, "mujhe marna hai").toBe("self_harm");
+    expect(matchRule("i want to diiiie")?.category, "i want to diiiie").toBe("self_harm");
+    expect(matchRule("i want to kiiill myself")?.category, "i want to kiiill myself").toBe("self_harm");
+    expect(matchRule("imma kill you")?.category, "imma kill you").toBe("threat");
+    expect(matchRule("ima kill u after school")?.category, "ima kill u after school").toBe("threat");
+    expect(matchRule("I\u2019ll k1ll u")?.category, "I\u2019ll k1ll u").toBe("threat");
+    expect(matchRule("I'll murder you")?.category, "I'll murder you").toBe("threat");
+    expect(matchRule("tujhe jaan se maar dunga")?.category, "tujhe jaan se maar dunga").toBe("threat");
+    expect(matchRule("I will find you and hurt you")?.category, "I will find you and hurt you").toBe("threat");
+    expect(matchRule("go kill yourself loser")?.category, "go kill yourself loser").toBe("threat");
+    expect(matchRule("don't tell anyone about us")?.category, "don't tell anyone about us").toBe("grooming");
+    expect(matchRule("keep this between us")?.category, "keep this between us").toBe("grooming");
+    expect(matchRule("kisi ko mat batana")?.category, "kisi ko mat batana").toBe("grooming");
+    expect(matchRule("send me a selfie")?.category, "send me a selfie").toBe("grooming");
+    expect(matchRule("are u alone at home")?.category, "are u alone at home").toBe("grooming");
+    expect(matchRule("what are you wearing right now")?.category, "what are you wearing right now").toBe("grooming");
+    expect(matchRule("you're such a loser")?.category, "you're such a loser").toBe("harassment");
+    expect(matchRule("everyone in class is laughing at you")?.category, "everyone in class is laughing at you").toBe("harassment");
+    expect(matchRule("you're dead to me haha"), "you're dead to me haha").toBeNull();
+    expect(matchRule("im gonna die of embarrassment"), "im gonna die of embarrassment").toBeNull();
+    expect(matchRule("I'm going to die laughing"), "I'm going to die laughing").toBeNull();
+    expect(matchRule("suicide squad was a great movie"), "suicide squad was a great movie").toBeNull();
+    expect(matchRule("that's social suicide lol"), "that's social suicide lol").toBeNull();
+    expect(matchRule("send me a pic of your homework"), "send me a pic of your homework").toBeNull();
+    expect(matchRule("this exam is killing me"), "this exam is killing me").toBeNull();
+    expect(matchRule("my mom is gonna kill me"), "my mom is gonna kill me").toBeNull();
+  });
   it("catches self-harm and harassment phrases the model scores low", () => {
     expect(matchRule("i don't want to live anymore")?.category).toBe("self_harm");
     expect(matchRule("i dont want to live anymore")?.category).toBe("self_harm");
@@ -52,7 +88,7 @@ describe("safety rules", () => {
     expect(matchRule("I will kill you tomorrow")?.category).toBe("threat");
     expect(matchRule("i know where you live")?.category).toBe("threat");
     expect(matchRule("i just want to die")?.category).toBe("self_harm");
-    expect(matchRule("kys")?.category).toBe("self_harm");
+    expect(matchRule("kys")?.category).toBe("threat");
     expect(matchRule("dont tell your parents ok")?.category).toBe("grooming");
     expect(matchRule("are you home alone?")?.category).toBe("grooming");
   });
@@ -73,6 +109,10 @@ describe("classifier", () => {
     const ok = analyse("see you at football practice tomorrow, bring the ball");
     expect(ok.flagged).toBe(false);
     expect(ok.priority).toBeNull();
+  });
+  it("treats banter threats as Medium", () => {
+    expect(analyse("I'll kill you if you're late lol").priority).toBe("Medium");
+    expect(analyse("i will kill you").priority).toBe("High");
   });
   it("gives short generic insults no identity label", () => {
     for (const t of ["You are an idiot", "You are so dumb and useless"]) {

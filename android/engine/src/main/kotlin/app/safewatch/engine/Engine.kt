@@ -35,7 +35,7 @@ object Text {
     )
     private val URL = Regex("""https?://\S+|www\.\S+""")
     private val MENTION = Regex("""@[\p{L}\p{N}_]+""")
-    private val WS = Regex("""\s+""")
+    private val WS = Regex("""[\s\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+""")
     private val HAS_LETTER = Regex("[a-z]")
     private val LEET_CH = Regex("[@$013]")
     private val REPEAT = Regex("""(.)\1{2,}""")
@@ -66,47 +66,100 @@ object Text {
 }
 
 object Rules {
-    private const val P = "(?:i'?m|i am|im|i)"
-    private val RULES: List<Pair<String, List<Regex>>> = listOf(
+    // Same rules, in the same order, as RULES in src/lib/engine.ts.
+    private val RULES: List<Pair<String, List<String>>> = listOf(
         "threat" to listOf(
-            """\bi will kill you\b""", """\bi will hurt you\b""", """\bwatch your back\b""",
-            """\byou are dead\b""", """\bi know where you live\b""",
-            """\b(?:i'?ll|i will|gonna|going to|im going to) (?:kill|hurt|stab|shoot|beat|smash) (?:you|your|u|ur)\b""",
+            """\bi will kill you\b""",
+            """\bi will hurt you\b""",
+            """\bwatch your back\b""",
+            """\byou are dead\b(?! to me)""",
+            """\bi know where you live\b""",
+            """\b(?:i'?ll|i will|imma|ima|i'?ma|gonna|going to|im going to) (?:kill|murder|hurt|stab|shoot|beat|smash) (?:you|your|u|ur)\b""",
             """\b(?:i'?ll|i will|gonna|going to) (?:find|get) (?:you|u) (?:after|at|outside)\b""",
-            """\bbeat (?:you|u) up\b""", """\b(?:you'?re|ur|you are) (?:dead|gonna die)\b""", """\bgo die\b""",
+            """\b(?:i'?ll|i will) find (?:you|u)\b""",
+            """\bbeat (?:you|u) up\b""",
+            """\b(?:you'?re|ur|you are) (?:dead|gonna die)\b(?! to me)""",
+            """\bgo die\b""",
+            """\bkill yourself\b""",
+            """\bkys\b""",
+            """\b(?:jaan se )?maar (?:dung[ai]|d[a]?alung[ai])\b""",
+            """\bdekh lunga\b""",
         ),
         "self_harm" to listOf(
-            """\bkill myself\b""", """\bwant to die\b""", """\bend my life\b""", """\bkys\b""",
-            """\bkill yourself\b""", """\bcut myself\b""",
-            """\b$P (?:want|wanna|going|gonna) (?:to )?(?:die|kill myself|end it|end my life)\b""",
-            """\bkilling myself\b""", """\bending my life\b""", """\bcutting myself\b""",
-            """\bself[- ]?harm\b""", """\bsuicid(?:e|al)\b""",
-            """\b(?:i )?(?:don'?t|dont|do not) want to (?:live|be alive|exist|wake up)\b""", """\bi wish i (?:was|were|had been) (?:dead|never born)\b""", """\b(?:nobody|no one|noone) (?:would|will|is going to) (?:miss|care about|notice) me\b""", """\bend it all\b""", """\b(?:i )?(?:can'?t|cant|cannot) go on\b""", """\b(?:everyone|everybody) (?:would|will) be better off without me\b""", """\bno reason to live\b""", """\bbetter off (?:dead|without me)\b""",
+            """\bkill myself\b""",
+            """\b(?:want to|wanna|wana) die\b(?! (?:of|from|laughing)\b)""",
+            """\bend my life\b""",
+            """\bcut myself\b""",
+            """\bkms\b""",
+            """\b(?:i'?m|i am|im|i) (?:want|wanna|going|gonna) (?:to )?(?:die(?! (?:of|from|laughing|lol|lmao|haha)\b)|kill myself|end it|end my life)\b""",
+            """\bkilling myself\b""",
+            """\bending my life\b""",
+            """\bcutting myself\b""",
+            """\bself[- ]?harm\b""",
+            """\b(?<!(?:social|cultural|political|career) )suicid(?:e|al)\b(?! (?:squad|bomb\w*|watch|jokes?|rates?|prevention|awareness|hotline)\b)""",
+            """\b(?:hang|unalive|overdose on|od on) myself\b""",
+            """\bunalive\b""",
+            """\bslit(?:ting)? my wrists?\b""",
+            """\b(?:take|taking|took|swallow\w*) (?:all )?(?:my |the |these )?(?:pills|tablets)\b""",
+            """\b(?:i )?(?:don'?t|dont|do not) want to (?:live|be alive|exist|wake up)\b""",
+            """\b(?:don'?t|dont|do not) want to be (?:here|alive) anymore\b""",
+            """\bi wish i (?:was|were|had been) (?:dead|never born)\b""",
+            """\b(?:nobody|no one|noone) (?:would|will|is going to) (?:miss|care about|notice) me\b""",
+            """\b(?:nobody|no one|noone) (?:would|will) care if i (?:was gone|were gone|died|die|was dead)\b""",
+            """\bend it all\b""",
+            """\b(?:i )?(?:can'?t|cant|cannot) go on\b""",
+            """\b(?:everyone|everybody) (?:would|will) be better off without me\b""",
+            """\bno reason to live\b""",
+            """\bbetter off (?:dead|without me)\b""",
+            """\b(?:mar jaung[ai]|marna (?:hai|chahta|chahti)|jeena nahi|khud ?kushi|suicide kar lung[ai])\b""",
         ),
         "grooming" to listOf(
-            """\b(?:don'?t|dont|do not) tell (?:your|ur) (?:parents|mom|mum|dad|mother|father)\b""",
-            """\b(?:our|this is our) (?:little )?secret\b""", """\bsend me a (?:photo|pic|picture)\b""",
-            """\bare you home alone\b""", """\bdelete (?:this|our|the) chat\b""",
+            """\b(?:don'?t|dont|do not) tell (?:your|ur) (?:parents|mom|mum|dad|mother|father|mummy|mommy|papa|daddy|family)\b""",
+            """\b(?:don'?t|dont|do not|never) tell (?:anyone|anybody|no ?one)\b""",
+            """\bkeep (?:this|it) (?:between us|a secret)\b""",
+            """\b(?:our|this is our) (?:little )?secret\b""",
+            """\bsend (?:me )?(?:a |ur |your |some )?(?:pics?|photos?|selfies?|pictures?)\b(?! of (?:the |your |ur |that |this )?(?:homework|notes|answers|assignment|question|page|book|timetable))""",
+            """\bare (?:you|u) (?:home )?alone\b""",
+            """\bare (?:you|u) alone at home\b""",
+            """\bdelete (?:this|our|the) chat\b""",
             """\bsend (?:me )?(?:a )?(?:nudes?|naked|pics? (?:of you )?without)\b""",
-            """\bwithout (?:your |ur )?clothes\b""", """\bhow old are (?:you|u)\b.*\b(?:alone|meet)\b""",
+            """\bwithout (?:your |ur )?clothes\b""",
+            """\bhow old are (?:you|u)\b.*\b(?:alone|meet)\b""",
             """\bmeet (?:me )?(?:alone|in secret|secretly)\b""",
+            """\bwhat are (?:you|u) wearing\b""",
+            """\b(?:kisi ko|mummy papa ko) mat (?:batana|bolna)\b""",
         ),
-        // Repeated insults the model can score just under the threshold. Medium priority unless the model says High.
         "harassment" to listOf(
-            """\b(?:everyone|everybody|every1) hates (?:you|u)\b""", """\b(?:nobody|no one|noone) (?:likes|wants|loves|cares about) (?:you|u)\b""",
+            """\b(?:everyone|everybody|every1) hates (?:you|u)\b""",
+            """\b(?:nobody|no one|noone) (?:likes|wants|loves|cares about) (?:you|u)\b""",
             """\b(?:you'?re|you are|ur|u r|you r) (?:a |such a |so |an )?(?:pathetic|worthless|useless|disgusting) ?(?:loser|freak|idiot|piece)?\b""",
+            """\b(?:you'?re|you are|ur|u r) (?:such )?an? (?:loser|freak)\b""",
             """\b(?:pathetic|worthless|ugly|fat|stupid|dumb) (?:loser|freak|idiot)\b""",
             """\bnobody (?:will ever|would ever|could ever) (?:love|like|want) (?:you|u)\b""",
+            """\b(?:everyone|everybody) (?:in (?:class|school) )?(?:is )?laugh(?:s|ing) at (?:you|u)\b""",
         ),
-    ).map { (c, ps) -> c to ps.map { Regex(it) } }
+    )
+
+    /** Squash repeated letters ("diiiie" -> "die"); the backslash guard keeps escapes such as \b intact. */
+    private val SQUASH = Regex("""(?<!\\)([a-z])\1+""")
+    private fun squash(s: String) = SQUASH.replace(s, "$1")
+    private val COMPILED = RULES.map { (c, ps) -> c to ps.map { Regex(it) to Regex(squash(it)) } }
+
+    /** Signs a threat is banter: such threats are Medium, not High. */
+    val PLAYFUL = Regex("""\b(?:lol|lmao|lmfao|haha+|hehe+|jk|jking|just kidding)\b|\x{1F602}|\x{1F923}|\x{1F61C}|\x{1F61D}""", RegexOption.IGNORE_CASE)
+    private val APOSTROPHES = Regex("""[\u2018\u2019\u02BC`\u00B4]""")
+    private val ANY_SPACE = Regex("""[\s\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+""")
 
     data class Match(val category: String, val phrase: String)
 
     fun match(text: String): Match? {
-        val raw = text.lowercase().replace('\u2018', '\'').replace('\u2019', '\'').replace(Regex("""\s+"""), " ")
-        val cleaned = Text.clean(text)
-        for ((cat, pats) in RULES) for (re in pats) {
-            val m = re.find(cleaned) ?: re.find(raw)
+        // Phone keyboards type curly apostrophes; normalise before cleaning.
+        val apos = APOSTROPHES.replace(text, "'")
+        val raw = ANY_SPACE.replace(apos.lowercase(), " ")
+        val cleaned = Text.clean(apos)
+        val squashed = squash(cleaned)
+        for ((cat, pats) in COMPILED) for ((re, reSquashed) in pats) {
+            val m = re.find(cleaned) ?: re.find(raw) ?: reSquashed.find(squashed)
             if (m != null) return Match(cat, m.value)
         }
         return null
@@ -228,7 +281,12 @@ class Model(
         val rule = Rules.match(text)
         if (rule != null) {
             val extra = reasons(v, cat, safe, 4).filter { !rule.phrase.contains(it) }
-            val pr = if (rule.category == "harassment" && score < HIGH_AT) Priority.Medium else Priority.High
+            // Self-harm and grooming always High; banter threats and low-scoring insults Medium.
+            val pr = when {
+                rule.category == "harassment" && score < HIGH_AT -> Priority.Medium
+                rule.category == "threat" && Rules.PLAYFUL.containsMatchIn(text) -> Priority.Medium
+                else -> Priority.High
+            }
             return Result(true, rule.category, LABELS[rule.category]!!, score, pr,
                 (listOf(rule.phrase) + extra).take(5), "rule", probs)
         }

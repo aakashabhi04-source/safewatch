@@ -8,6 +8,7 @@ const TABS = [
   { id: "parent-settings", label: "Settings", icon: Settings2 },
 ];
 import { useStore } from "@/lib/store";
+import { SetPassword } from "@/components/SetPassword";
 import { backend } from "@/lib/backend";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +23,14 @@ const NAV = [
 ];
 
 export function Layout({ route, engine, children }: { route: string; engine: string; children: ReactNode }) {
-  const { user, signOut, offline } = useStore();
+  const { user, signOut, offline, recovery } = useStore();
   const [open, setOpen] = useState(false);
-  const active = route === "alert" ? "dashboard" : route;
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const active = route === "alert" || route === "auth" ? "dashboard" : route;
+  const doSignOut = () => {
+    setSignOutError(null);
+    signOut().catch((e) => setSignOutError("Could not sign out: " + ((e as Error)?.message || String(e))));
+  };
   const nav = (
     <nav className="flex flex-col gap-1">
       {NAV.map(({ id, label, icon: Icon }) => (
@@ -52,7 +58,7 @@ export function Layout({ route, engine, children }: { route: string; engine: str
           </span>
           <span className="ml-auto truncate text-sm text-slate-600 sm:ml-3">{user?.email || user?.name || "Parent"}</span>
           {backend.passwordAuth && (
-            <button onClick={signOut} className="rounded-lg p-2 hover:bg-accent" aria-label="Sign out" title="Sign out"><LogOut className="h-5 w-5" /></button>
+            <button onClick={doSignOut} className="rounded-lg p-2 hover:bg-accent" aria-label="Sign out" title="Sign out"><LogOut className="h-5 w-5" /></button>
           )}
         </div>
         <div className="border-t border-amber-200 bg-amber-50">
@@ -60,6 +66,11 @@ export function Layout({ route, engine, children }: { route: string; engine: str
             <TriangleAlert className="h-4 w-4 shrink-0" /> AI can be wrong. Every alert must be reviewed by an adult.
           </p>
         </div>
+        {signOutError && (
+          <div className="border-t bg-high-soft">
+            <p className="mx-auto max-w-[1240px] px-4 py-1.5 text-xs text-red-800 sm:text-sm">{signOutError}</p>
+          </div>
+        )}
         {offline && (
           <div className="border-t bg-slate-100">
             <p className="mx-auto max-w-[1240px] px-4 py-1.5 text-xs text-slate-700 sm:text-sm">
@@ -72,7 +83,7 @@ export function Layout({ route, engine, children }: { route: string; engine: str
         <aside className="hidden w-56 shrink-0 lg:block"><div className="sticky top-32">{nav}</div></aside>
         {open && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setOpen(false)}>
           <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white p-4 pt-[calc(1rem+env(safe-area-inset-top))] shadow-xl" onClick={(e) => e.stopPropagation()}>{nav}</div></div>}
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1">{recovery ? <SetPassword /> : children}</main>
       </div>
       <footer className="border-t bg-white py-5 text-center text-xs text-muted-foreground">
         {backend.devices

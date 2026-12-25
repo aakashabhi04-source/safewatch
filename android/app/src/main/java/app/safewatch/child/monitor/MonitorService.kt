@@ -1,5 +1,6 @@
 package app.safewatch.child.monitor
 
+import android.content.ComponentName
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -38,6 +39,13 @@ class MonitorService : NotificationListenerService() {
         ActiveNotice.show(this)
     }
 
+    /** The system can drop the connection (e.g. after an update or under memory pressure); ask to be bound again. */
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        runCatching { NotificationListenerService.requestRebind(ComponentName(this, MonitorService::class.java)) }
+            .onFailure { Log.w(SafeWatchApp.TAG, "Rebind request failed", it) }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!prefs.isConfigured) return
         if (prefs.monitorSince == 0L) prefs.monitorSince = System.currentTimeMillis()
@@ -48,8 +56,11 @@ class MonitorService : NotificationListenerService() {
         // Old messages that were already on the phone before SafeWatch was set up are not alerted on.
         // Uses the message's own time: apps give reposted notifications a new post time.
         if (msg.time < prefs.monitorSince - GRACE_MS) return
-        if (!policy(this).isNew(msg.app, msg.sender, msg.text)) return
-        app.worker.execute { check(msg) }
+        prefs.noteMessageChecked()
+        // Off the main thread: the first call loads the saved policy from disk.
+        app.worker.execute {
+            if (policy(this).isNew(msg.app, msg.sender, msg.text)) check(msg)
+        }
     }
 
     private fun check(msg: IncomingMessage) {
@@ -57,6 +68,7 @@ class MonitorService : NotificationListenerService() {
             Log.e(SafeWatchApp.TAG, "Detection failed", e); return
         }
         if (!result.flagged) return // never stored, never sent
+        policy(this).remember(msg.app, msg.sender, msg.text)
 
         val priority = result.priority!!
         val decision = policy(this).decide(priority, prefs.minPriority, msg.sender, result.category)
@@ -64,7 +76,8 @@ class MonitorService : NotificationListenerService() {
         // Log first, so the SMS result (which arrives later) has a record to update.
         val now = System.currentTimeMillis()
         log.add(AlertRecord(now, msg.app, msg.sender, msg.text, result.categoryLabel,
-            priority.name, result.score, result.reasons, if (textParent) SmsStatus.Sending else SmsStatus.NotSent))
+            priority.name, result.score, result.reasons, if (textParent) SmsStatus.Sending else SmsStatus.NotSent,
+            if (textParent) "" else decision.name))
         if (textParent) {
             val time = DateFormat.getTimeFormat(this).format(Date(now))
             val queued = SmsSender.send(this, prefs.parentNumber, AlertPolicy.smsText(

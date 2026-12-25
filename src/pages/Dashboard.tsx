@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { backend } from "@/lib/backend";
 import { CATEGORY_GROUP, CATEGORY_LABELS } from "@/lib/engine";
 import { formatTime, localDate, pct } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,26 +20,31 @@ export const GROUPS = [
 ];
 
 export default function Dashboard() {
-  const { alerts, safeCounts, loading } = useStore();
+  const { alerts, safeCounts, loading, removeDemoAlerts } = useStore();
+  const [removing, setRemoving] = useState(false);
+  const [removeErr, setRemoveErr] = useState<string | null>(null);
+  // Example alerts are listed below but left out of the counts and chart.
+  const real = useMemo(() => alerts.filter((a) => !a.is_demo), [alerts]);
+  const demoCount = alerts.length - real.length;
   const weekAgo = Date.now() - 7 * 86400e3;
-  const week = alerts.filter((a) => new Date(a.created_at).getTime() >= weekAgo);
+  const week = real.filter((a) => new Date(a.created_at).getTime() >= weekAgo);
   const count = (p: string) => week.filter((a) => a.priority === p).length;
   const today = localDate();
   const safeToday = safeCounts.find((s) => s.date === today)?.count ?? 0;
-  const pending = alerts.filter((a) => a.review_status === "pending").length;
+  const pending = real.filter((a) => a.review_status === "pending").length;
 
   const chart = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date(); d.setDate(d.getDate() - (6 - i));
       return { date: localDate(d), day: d.toLocaleDateString(undefined, { weekday: "short" }), ...Object.fromEntries(GROUPS.map((g) => [g.key, 0])) } as Record<string, string | number>;
     });
-    for (const a of alerts) {
+    for (const a of real) {
       const row = days.find((d) => d.date === localDate(new Date(a.created_at)));
       const g = CATEGORY_GROUP[a.category];
       if (row && g) row[g] = (row[g] as number) + 1;
     }
     return days;
-  }, [alerts]);
+  }, [real]);
 
   const cards = [
     { label: "Alerts this week", value: week.length, icon: ShieldAlert, tone: "text-[#0f4c5c] bg-secondary" },
@@ -48,8 +54,20 @@ export default function Dashboard() {
 
   return (
     <div>
-      <PageTitle title="Dashboard" sub="A summary of the messages you have checked. Safe messages are never stored, only counted." />
+      <PageTitle title="Dashboard" sub={backend.devices
+        ? "A summary of the messages you have checked and the alerts sent by linked child phones. Safe messages are never stored, only counted."
+        : "A summary of the messages you have checked. Safe messages are never stored, only counted."} />
       {loading && <p className="mb-4 text-sm text-muted-foreground">Loading your data…</p>}
+      {demoCount > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-white p-3 text-sm">
+          <span className="flex-1">Your account starts with {demoCount} example alert{demoCount === 1 ? "" : "s"}, marked <Badge variant="demo">Demo</Badge>. They are not included in the counts and chart.</span>
+          <Button size="sm" variant="outline" disabled={removing} onClick={async () => {
+            setRemoving(true); setRemoveErr(null);
+            try { await removeDemoAlerts(); } catch (e) { setRemoveErr((e as Error)?.message || String(e)); } finally { setRemoving(false); }
+          }}>{removing ? "Removing…" : "Remove example alerts"}</Button>
+          {removeErr && <p className="w-full text-red-800">{removeErr}</p>}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {cards.map(({ label, value, icon: Icon, tone }) => (
           <Card key={label} className="p-4">

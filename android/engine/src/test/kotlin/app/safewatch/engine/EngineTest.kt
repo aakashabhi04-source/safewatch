@@ -20,6 +20,48 @@ class EngineTest {
         assertEquals("class of 2010", Text.clean("class of 2010"))
     }
 
+    @Test fun coversReviewedGapsAndBanter() {
+        assertEquals("just wanna die", "self_harm", Rules.match("just wanna die")?.category)
+        assertEquals("im gonna kms", "self_harm", Rules.match("im gonna kms")?.category)
+        assertEquals("i'm going to hang myself", "self_harm", Rules.match("i'm going to hang myself")?.category)
+        assertEquals("i want to slit my wrists", "self_harm", Rules.match("i want to slit my wrists")?.category)
+        assertEquals("thinking about taking all my pills", "self_harm", Rules.match("thinking about taking all my pills")?.category)
+        assertEquals("i want to unalive myself", "self_harm", Rules.match("i want to unalive myself")?.category)
+        assertEquals("nobody would care if i was gone", "self_harm", Rules.match("nobody would care if i was gone")?.category)
+        assertEquals("i dont want to be here anymore", "self_harm", Rules.match("i dont want to be here anymore")?.category)
+        assertEquals("mujhe marna hai", "self_harm", Rules.match("mujhe marna hai")?.category)
+        assertEquals("i want to diiiie", "self_harm", Rules.match("i want to diiiie")?.category)
+        assertEquals("i want to kiiill myself", "self_harm", Rules.match("i want to kiiill myself")?.category)
+        assertEquals("imma kill you", "threat", Rules.match("imma kill you")?.category)
+        assertEquals("ima kill u after school", "threat", Rules.match("ima kill u after school")?.category)
+        assertEquals("I\u2019ll k1ll u", "threat", Rules.match("I\u2019ll k1ll u")?.category)
+        assertEquals("I'll murder you", "threat", Rules.match("I'll murder you")?.category)
+        assertEquals("tujhe jaan se maar dunga", "threat", Rules.match("tujhe jaan se maar dunga")?.category)
+        assertEquals("I will find you and hurt you", "threat", Rules.match("I will find you and hurt you")?.category)
+        assertEquals("go kill yourself loser", "threat", Rules.match("go kill yourself loser")?.category)
+        assertEquals("don't tell anyone about us", "grooming", Rules.match("don't tell anyone about us")?.category)
+        assertEquals("keep this between us", "grooming", Rules.match("keep this between us")?.category)
+        assertEquals("kisi ko mat batana", "grooming", Rules.match("kisi ko mat batana")?.category)
+        assertEquals("send me a selfie", "grooming", Rules.match("send me a selfie")?.category)
+        assertEquals("are u alone at home", "grooming", Rules.match("are u alone at home")?.category)
+        assertEquals("what are you wearing right now", "grooming", Rules.match("what are you wearing right now")?.category)
+        assertEquals("you're such a loser", "harassment", Rules.match("you're such a loser")?.category)
+        assertEquals("everyone in class is laughing at you", "harassment", Rules.match("everyone in class is laughing at you")?.category)
+        assertNull("you're dead to me haha", Rules.match("you're dead to me haha"))
+        assertNull("im gonna die of embarrassment", Rules.match("im gonna die of embarrassment"))
+        assertNull("I'm going to die laughing", Rules.match("I'm going to die laughing"))
+        assertNull("suicide squad was a great movie", Rules.match("suicide squad was a great movie"))
+        assertNull("that's social suicide lol", Rules.match("that's social suicide lol"))
+        assertNull("send me a pic of your homework", Rules.match("send me a pic of your homework"))
+        assertNull("this exam is killing me", Rules.match("this exam is killing me"))
+        assertNull("my mom is gonna kill me", Rules.match("my mom is gonna kill me"))
+    }
+
+    @Test fun banterThreatIsMedium() {
+        assertEquals(Priority.Medium, model.analyse("I'll kill you if you're late lol").priority)
+        assertEquals(Priority.High, model.analyse("i will kill you").priority)
+    }
+
     @Test fun shortInsultsGetNoIdentityLabel() {
         for (t in listOf("You are an idiot", "You are so dumb and useless")) {
             val r = model.analyse(t, 0.5)

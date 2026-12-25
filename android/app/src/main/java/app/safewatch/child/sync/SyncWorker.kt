@@ -39,13 +39,16 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
 
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-        /** Sends queued alerts as soon as the phone is online, retrying with exponential backoff. */
+        /**
+         * Sends queued alerts as soon as the phone is online, retrying with exponential backoff.
+         * Appends to a run in progress, so an alert queued while it finishes still gets a run.
+         */
         fun scheduleRetry(context: Context) {
             val request = OneTimeWorkRequestBuilder<SyncWorker>()
                 .setConstraints(online)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(RETRY, ExistingWorkPolicy.KEEP, request)
+            WorkManager.getInstance(context).enqueueUniqueWork(RETRY, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
         /** Checks the link and settings every 6 hours while the phone is linked. */

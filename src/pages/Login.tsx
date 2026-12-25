@@ -1,17 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { backend } from "@/lib/backend";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 
+/** Friendly text for an error Supabase put in an email link (#error=…&error_code=…). */
+function linkErrorText(e: { code: string; message: string }): string {
+  if (e.code === "otp_expired")
+    return "That confirmation link has expired. Sign in and choose Resend confirmation email. (For a password reset link, choose Forgot password? to get a new one.)";
+  return `That email link didn't work${e.message ? ` (${e.message})` : ""}. Try signing in, or ask for a new email.`;
+}
+
 export default function Login({ waiting }: { waiting?: boolean }) {
   const pin = !!backend.pinAuth;
-  const [mode, setMode] = useState<"in" | "up">(pin && backend.hasAccount && !backend.hasAccount() ? "up" : "in");
+  const [mode, setMode] = useState<"in" | "up" | "reset">(pin && backend.hasAccount && !backend.hasAccount() ? "up" : "in");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(() => (backend.authRedirectError ? linkErrorText(backend.authRedirectError) : null));
+  // Show a link error once, not again after a later sign-out.
+  useEffect(() => { backend.authRedirectError = null; }, []);
   const [busy, setBusy] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState(false);
 
@@ -30,7 +39,11 @@ export default function Login({ waiting }: { waiting?: boolean }) {
     e.preventDefault();
     setBusy(true); setMsg(null); setUnconfirmed(false);
     try {
-      if (mode === "in") await backend.signIn(email, pw);
+      if (mode === "reset") {
+        await backend.resetPassword!(email);
+        setMsg(`If ${email} has a SafeWatch account, we've sent it a link to set a new password. Open the link on this device (check Spam too).`);
+        setMode("in");
+      } else if (mode === "in") await backend.signIn(email, pw);
       else {
         if (pin && pw !== pw2) throw new Error("The two PINs don't match.");
         await backend.signUp(email, pw);
@@ -62,7 +75,7 @@ export default function Login({ waiting }: { waiting?: boolean }) {
                 <div className="grid grid-cols-2 rounded-lg bg-muted p-1 text-sm font-semibold">
                   {(["in", "up"] as const).map((m) => (
                     <button type="button" key={m} onClick={() => setMode(m)}
-                      className={`min-h-10 rounded-md ${mode === m ? "bg-white shadow" : "text-muted-foreground"}`}>
+                      className={`min-h-10 rounded-md ${mode === m || (m === "in" && mode === "reset") ? "bg-white shadow" : "text-muted-foreground"}`}>
                       {m === "in" ? "Sign in" : "Sign up"}
                     </button>
                   ))}
@@ -71,9 +84,17 @@ export default function Login({ waiting }: { waiting?: boolean }) {
                   <div className="flex flex-col gap-1.5"><Label htmlFor="email">{pin ? "Parent name or email" : "Email"}</Label>
                     <Input id="email" type={pin ? "text" : "email"} required autoComplete={pin ? "name" : "email"} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
                 )}
+                {mode === "reset" ? (
+                  <p className="text-sm text-muted-foreground">Enter your account email and we'll send you a link to set a new password.</p>
+                ) : (
                 <div className="flex flex-col gap-1.5"><Label htmlFor="password">{pin ? (mode === "up" ? "Choose a 4–8 digit PIN" : "Parent PIN") : "Password"}</Label>
                   <Input id="password" type="password" required {...(pin ? { inputMode: "numeric" as const, pattern: "[0-9]{4,8}", minLength: 4, maxLength: 8 } : { minLength: 6 })}
-                    autoComplete={mode === "in" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} /></div>
+                    autoComplete={mode === "in" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} />
+                  {mode === "in" && backend.resetPassword && (
+                    <button type="button" onClick={() => { setMode("reset"); setMsg(null); setUnconfirmed(false); }}
+                      className="self-end text-sm font-semibold text-primary underline-offset-2 hover:underline">Forgot password?</button>
+                  )}</div>
+                )}
                 {pin && mode === "up" && (
                   <div className="flex flex-col gap-1.5"><Label htmlFor="password2">Repeat the PIN</Label>
                     <Input id="password2" type="password" required inputMode="numeric" pattern="[0-9]{4,8}" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></div>
@@ -83,7 +104,8 @@ export default function Login({ waiting }: { waiting?: boolean }) {
                 {unconfirmed && (
                   <Button type="button" variant="outline" disabled={busy || !email} onClick={resend}>Resend confirmation email</Button>
                 )}
-                <Button disabled={busy} type="submit">{busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</Button>
+                <Button disabled={busy} type="submit">{busy ? "Please wait…" : mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"}</Button>
+                {mode === "reset" && <Button type="button" variant="outline" onClick={() => setMode("in")}>Back to sign in</Button>}
               </form>
             ) : (
               <div className="flex flex-col gap-3 text-center">

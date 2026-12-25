@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { backend } from "@/lib/backend";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -29,7 +30,7 @@ export default function Settings() {
 
   async function wipe() {
     setBusy(true); setMsg(null);
-    try { await deleteAll(); setConfirm(""); setMsg("All your alerts, safe counts and audit history were deleted."); }
+    try { await deleteAll(); setConfirm(""); setMsg(backend.devices ? "All your alerts, safe counts and audit history were deleted, and your linked phones were removed." : "All your alerts, safe counts and audit history were deleted."); }
     catch (err) { setMsg(err instanceof Error ? err.message : String(err)); }
     finally { setBusy(false); }
   }
@@ -54,6 +55,7 @@ export default function Settings() {
               </div>
               <p className="text-sm text-muted-foreground">A message is flagged when its risk score is at or above this. Default 0.74, chosen on validation data for the best F1 with at most 20% false alarms. Lower catches more bullying but raises more false alarms.</p>
             </div>
+            {backend.devices && <p className="text-sm text-muted-foreground">Linked child phones pick up these settings when the SafeWatch app is opened or sends an alert.</p>}
             {msg && <p className="rounded-lg bg-secondary p-3 text-sm">{msg}</p>}
             <div className="flex gap-2">
               <Button type="submit" disabled={!valid || busy}>Save settings</Button>
@@ -82,7 +84,7 @@ export default function Settings() {
 
       <Card className="mt-5 border-red-200">
         <CardHeader><CardTitle className="text-red-800">Delete all my data</CardTitle>
-          <CardDescription>Permanently deletes every alert, safe-check count and audit entry in your account. This cannot be undone.</CardDescription></CardHeader>
+          <CardDescription>Permanently deletes every alert, safe-check count and audit entry in your account{backend.devices ? ", and removes every linked child phone (link it again with a new code to keep using it)" : ""}. This cannot be undone.</CardDescription></CardHeader>
         <CardContent className="flex flex-col gap-3">
           <Label htmlFor="confirm-delete">Type DELETE to confirm</Label>
           <Input id="confirm-delete" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="max-w-48" autoComplete="off" />

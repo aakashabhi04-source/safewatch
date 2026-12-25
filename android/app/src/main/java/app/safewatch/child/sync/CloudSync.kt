@@ -72,6 +72,7 @@ class CloudSync(context: Context) {
             if (e.retryable) { queue.add(args); SyncWorker.scheduleRetry(context) }
             return
         }
+        pullSettings() // one small request; keeps the parent's latest choices in use
         flush()
     }
 

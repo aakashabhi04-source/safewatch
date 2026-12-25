@@ -7,8 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { PageTitle } from "@/components/bits";
+import { QrCode } from "@/components/QrCode";
 
 const APK = "https://github.com/aakashabhi04-source/safewatch/releases/latest/download/SafeWatch-Child.apk";
+const APK_SHORT = "github.com/aakashabhi04-source/safewatch/releases";
+
+/** Pairing codes come without a dash: show ABCD2345 as ABCD-2345. */
+const formatCode = (c: string) => (c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c);
 
 export default function ChildPhones() {
   const api = backend.devices;
@@ -18,6 +23,8 @@ export default function ChildPhones() {
   const [now, setNow] = useState(Date.now());
   const [err, setErr] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeErr, setRemoveErr] = useState<string | null>(null);
 
   const load = () => api?.list().then(setDevices).catch((e) => setErr(String(e.message ?? e)));
   useEffect(() => { load(); }, []);
@@ -38,6 +45,13 @@ export default function ChildPhones() {
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
   }
 
+  async function remove(id: string) {
+    setRemoveErr(null); setRemoving(true);
+    try { await api!.remove(id); setConfirm(null); await load(); }
+    catch (e) { setRemoveErr("Could not remove the phone: " + (e instanceof Error ? e.message : String(e))); }
+    finally { setRemoving(false); }
+  }
+
   const left = code ? Math.max(0, Math.round((code.until - now) / 1000)) : 0;
   const linkedSinceCode = code && devices.some((d) => d.paired_at && new Date(d.paired_at).getTime() > code.until - 10 * 60_000);
 
@@ -52,11 +66,14 @@ export default function ChildPhones() {
           {code && left > 0 && !linkedSinceCode ? (
             <div className="rounded-xl bg-secondary p-5 text-center">
               <p className="text-sm text-muted-foreground">Type this code in the child app</p>
-              <p className="my-2 font-mono text-5xl font-bold tracking-[0.3em] text-[#0f4c5c]">{code.value}</p>
+              <p className="my-2 whitespace-nowrap font-mono text-4xl font-bold tracking-[0.15em] text-[#0f4c5c] sm:text-5xl sm:tracking-[0.2em]">{formatCode(code.value)}</p>
               <p className="text-sm text-muted-foreground">Expires in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
             </div>
           ) : linkedSinceCode ? (
-            <p className="rounded-lg bg-low-soft p-3 font-semibold text-green-800">Phone linked. Its alerts will now appear on your dashboard.</p>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-low-soft p-3">
+              <p className="flex-1 font-semibold text-green-800">Phone linked. Its alerts will now appear on your dashboard.</p>
+              <Button variant="outline" size="sm" onClick={() => { setCode(null); setName("Child phone"); }}>Link another phone</Button>
+            </div>
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex flex-1 flex-col gap-1.5"><Label htmlFor="phone-name">Phone name</Label>
@@ -65,13 +82,22 @@ export default function ChildPhones() {
             </div>
           )}
           {err && <p className="rounded-lg bg-high-soft p-3 text-sm text-red-800">{err}</p>}
-          <a className="text-sm font-semibold text-primary underline-offset-2 hover:underline" href={APK} target="_blank" rel="noreferrer">Download the child app for Android</a>
+          <div className="flex flex-col items-start gap-4 border-t pt-4 sm:flex-row sm:items-center">
+            <QrCode value={APK} size={144} label="QR code linking to the SafeWatch child app download" />
+            <div className="flex flex-col gap-1 text-sm">
+              <p className="font-semibold">Get the child app</p>
+              <p className="text-muted-foreground">Scan this code with the camera on the child's Android phone, or open:</p>
+              <a className="break-all font-semibold text-primary underline-offset-2 hover:underline" href={APK} target="_blank" rel="noreferrer">{APK_SHORT}</a>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
       <Card className="mt-5">
-        <CardHeader><CardTitle>Linked phones</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Linked phones</CardTitle>
+          <CardDescription>The child's phone notices the removal next time the SafeWatch app is opened or sends an alert.</CardDescription></CardHeader>
         <CardContent className="p-0">
+          {removeErr && <p className="mx-5 mb-3 rounded-lg bg-high-soft p-3 text-sm text-red-800">{removeErr}</p>}
           {devices.length === 0 ? <p className="p-5 text-sm text-muted-foreground">No phones linked yet.</p> : (
             <ul className="divide-y">
               {devices.map((d) => (
@@ -84,7 +110,7 @@ export default function ChildPhones() {
                   {confirm === d.id ? (
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => setConfirm(null)}>Keep</Button>
-                      <Button variant="destructive" size="sm" onClick={async () => { await api.remove(d.id); setConfirm(null); load(); }}>Remove</Button>
+                      <Button variant="destructive" size="sm" disabled={removing} onClick={() => remove(d.id)}>Remove</Button>
                     </div>
                   ) : (
                     <Button variant="outline" size="sm" className="text-red-700" onClick={() => setConfirm(d.id)}><Trash2 className="h-4 w-4" />Remove</Button>

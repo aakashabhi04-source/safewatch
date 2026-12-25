@@ -35,6 +35,22 @@ class Prefs(context: Context) {
         get() = sp.getInt("retention_days", 30)
         set(v) = sp.edit().putInt("retention_days", v).apply()
 
+    /** When a chat message notification was last checked; shows on the status screen that the listener is alive. */
+    val lastMessageChecked: Long get() = sp.getLong("last_checked", 0L)
+
+    /** Saves the current time as [lastMessageChecked], at most once a minute. */
+    fun noteMessageChecked(now: Long = System.currentTimeMillis()) {
+        val last = lastMessageChecked
+        if (now - last >= 60_000L || now < last) sp.edit().putLong("last_checked", now).apply()
+    }
+
+    /** Whether the app has asked for [permission] before (Android gives no direct way to tell). */
+    fun wasAsked(permission: String): Boolean = sp.getBoolean("asked_$permission", false)
+
+    fun markAsked(permission: String) {
+        if (!wasAsked(permission)) sp.edit().putBoolean("asked_$permission", true).apply()
+    }
+
     val isConfigured: Boolean get() = parentNumber.isNotEmpty() && sp.contains("pin_hash")
 
     /** Token from linking with the parent app. Secret: never log or display it. */

@@ -52,7 +52,7 @@ export default function AlertDetail({ id }: { id: string }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t pt-4">
-            <a href={`#guidance`} className="text-sm font-semibold text-primary underline-offset-2 hover:underline">Safety guidance for {(CATEGORY_GROUP[a.category] ?? "this alert").replace("-", " ")}</a>
+            <a href={CATEGORY_GROUP[a.category] ? `#guidance/${CATEGORY_GROUP[a.category]}` : "#guidance"} className="text-sm font-semibold text-primary underline-offset-2 hover:underline">Safety guidance for {(CATEGORY_GROUP[a.category] ?? "this alert").replace("-", " ")}</a>
             <div className="ml-auto flex gap-2">
               {confirmDel ? (
                 <>

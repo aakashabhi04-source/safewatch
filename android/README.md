@@ -21,7 +21,12 @@ The model is `public/model.json` converted to a compact binary by `scripts/model
 ## Privacy and safety rules
 
 - Safe messages are dropped straight away: never stored, never sent, never uploaded.
-- Flagged messages are kept on the phone as an excerpt of at most 280 characters for 30 days.
+- Flagged messages are kept on the phone as an excerpt of at most 280 characters for 30 days, or
+  for the retention the parent chose in the parent app when linked.
+- To avoid repeat alerts for reposted notifications, the phone remembers a short hash of each
+  message in memory only. Only flagged messages' hashes are saved (for 24 hours), so a reboot does
+  not text the parent again; nothing about safe messages is written to storage.
+- Nothing is included in Android backups or device-to-device transfers.
 - The SMS holds the category, app, sender, time and a short quote (90 characters).
 - The app shows a "SafeWatch is active" notification, and setup asks the parent to confirm the
   child knows it is installed. Settings are behind a parent PIN.
@@ -32,12 +37,16 @@ The model is `public/model.json` converted to a compact binary by `scripts/model
 Optionally, the phone can also send flagged alerts to the parent web app (Supabase). SMS alerts
 keep working either way.
 
-- **Linking:** in the parent app, make a 6-digit code (valid 10 minutes). On the phone, unlock with
-  the PIN, tap **Link with code** under *Parent app* and enter it. The phone receives a device token
-  (stored in private app storage, never logged) and calls only the `pair_device`, `report_alert` and
-  `device_status` functions from `supabase/migrations/20261225000000_child_devices.sql`.
+- **Linking:** in the parent app, make a code (valid 10 minutes). Codes are 8 characters, letters and
+  digits without the easily confused I, O, 0 and 1, shown like `ABCD-2345`. On the phone, unlock with
+  the PIN, tap **Link with code** under *Parent app* and enter it; the dash is optional and letters
+  are capitalised automatically. The phone receives a device token
+  (stored in private app storage, never logged) and calls only the `pair_device`, `report_alert`,
+  `device_status` and `device_settings` functions from `supabase/migrations/20261225000000_child_devices.sql`.
 - **What is sent:** only flagged messages: category, priority, score, reasons, app, sender, time and
   an excerpt of at most 280 characters. Safe messages are never uploaded or queued.
+- **Settings:** the phone uses the parent app's detection threshold and retention, fetched after
+  linking, after each upload and every few hours. The *Parent app* card shows the values in use.
 - **Offline:** failed uploads wait in a queue on the phone (at most 200) and are retried after the next
   successful upload and whenever the app is opened.
 - **Removing:** if the parent removes the phone in their app, the phone notices on the next upload or
@@ -54,6 +63,33 @@ and works with SMS only.
 For example `gradle -p android :app:assembleDebug -PSAFEWATCH_SUPABASE_URL=... -PSAFEWATCH_SUPABASE_ANON_KEY=...`,
 or put both lines in `~/.gradle/gradle.properties`. In CI, pass them as environment variables from
 repository secrets. The URL must be `https://` (Android blocks plain HTTP).
+
+## Installing and first run
+
+- **Play Protect:** a sideloaded APK may show "Unsafe app blocked" or a Play Protect warning. Tap
+  **More details**, then **Install anyway**.
+- **Restricted settings (Android 13+):** for apps installed outside the Play Store, the
+  notification access switch can be greyed out. Open **App info** (the button under that step on
+  the status screen), tap **⋮** in the top corner, choose **Allow restricted settings**, confirm,
+  then turn on notification access again.
+- **Permissions refused twice:** Android stops asking. The **Allow** button then opens the app's
+  settings page, where the permission can be turned on under *Permissions*.
+- **Battery optimisation:** Xiaomi, Samsung, Oppo, Vivo and similar phones may stop SafeWatch in the
+  background. Set **Settings > Apps > SafeWatch > Battery > Unrestricted** (on Xiaomi also turn on
+  *Autostart*). The status screen shows "Last message checked"; if that time stops moving while
+  messages arrive, the phone has stopped the listener.
+
+## Testing alerts
+
+**Send test SMS** checks that texts reach the parent's number. To rehearse with real messages, send a
+flagged message from another phone. The same message from the same sender is only checked once a
+day, the same sender is texted at most once per 10 minutes, and at most 6 texts go out per hour; the
+alert list shows why no text was sent ("Saved only: …"). Between rehearsals, tap
+**Clear test history** (under *Parent alerts*, behind the PIN) to reset this memory. The alert list
+itself is kept.
+
+"Delivery report received" means the network returned a delivery report; some networks send one
+even when delivery failed, so confirm with the parent on the first test.
 
 ## Limits
 
