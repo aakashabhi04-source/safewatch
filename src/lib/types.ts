@@ -82,6 +82,11 @@ export interface Backend {
   };
   /** live updates: called when alerts change on the server; returns an unsubscribe function */
   subscribeAlerts?(cb: () => void): () => void;
+  /** Web Push subscriptions of this parent's phones (online backends only) */
+  push?: {
+    save(sub: { endpoint: string; p256dh: string; auth: string; userAgent?: string }): Promise<void>;
+    remove(endpoint: string): Promise<void>;
+  };
 }
 
 export const DEFAULT_SETTINGS: Settings = { retention_days: 30, threshold: 0.74 };

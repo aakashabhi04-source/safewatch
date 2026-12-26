@@ -16,3 +16,8 @@ export function formatTime(iso: string): string {
 }
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** How an alert's strength is shown. A safety-phrase alert's level comes from the phrase, not the
+ *  AI score, so showing that score (often low) beside "High" would contradict the level. */
+export const riskText = (score: number, source: "model" | "rule") =>
+  source === "rule" ? "safety phrase" : `risk ${pct(score)}`;

@@ -75,6 +75,36 @@ self.addEventListener("fetch", (e) => {
   const isPage = req.mode === "navigate" || url.href.split(/[?#]/)[0] === PAGE || url.pathname.endsWith("/index.html");
   e.respondWith(isPage ? page(req) : asset(req));
 });
+
+// Instant notifications sent by the push-alert Edge Function. The payload never has the message text.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
+  const title = d.title || "SafeWatch alert";
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || "A message was flagged. Tap to review.",
+    tag: d.tag || undefined,
+    icon: "icons/icon-192.png",
+    badge: "icons/favicon.png",
+    data: { url: typeof d.url === "string" && d.url.startsWith("#") ? d.url : "#dashboard" },
+  }));
+});
+
+// Tapping a notification opens SafeWatch on that alert, reusing an open window if there is one.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const hash = (e.notification.data && e.notification.data.url) || "#dashboard";
+  const target = new URL(hash, PAGE).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    const mine = list.find((c) => c.url.split("#")[0].startsWith(PAGE));
+    if (mine) {
+      // the page sets location.hash itself (see the listener added to index.html below)
+      mine.postMessage({ type: "safewatch-open", hash });
+      return mine.focus().catch(() => self.clients.openWindow(target));
+    }
+    return self.clients.openWindow(target);
+  }));
+});
 `);
 
 let html = readFileSync(join(dir, "index.html"), "utf8");
@@ -82,7 +112,13 @@ html = html.replace("</head>", `    <link rel="manifest" href="./manifest.webman
     <link rel="icon" type="image/png" href="./icons/favicon.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   </head>`);
-html = html.replace("</body>", `    <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));</script>
+html = html.replace("</body>", `    <script>if ("serviceWorker" in navigator) {
+      addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+      // a tapped notification opens its alert in this window
+      navigator.serviceWorker.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "safewatch-open" && /^#[\\w-]+$/.test(e.data.hash)) location.hash = e.data.hash;
+      });
+    }</script>
   </body>`);
 writeFileSync(join(dir, "index.html"), html);
 console.log(`PWA ready in ${dir}: ${precache.length} files cached for offline use`);

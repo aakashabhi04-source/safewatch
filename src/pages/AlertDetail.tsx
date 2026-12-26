@@ -36,7 +36,7 @@ export default function AlertDetail({ id }: { id: string }) {
         <CardContent className="flex flex-col gap-5">
           <div className="rounded-lg border bg-muted/30 p-4"><p className="mb-1 text-xs font-semibold text-muted-foreground">Excerpt (max 280 characters)</p><Highlighted text={a.excerpt} reasons={a.reasons} /></div>
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-            <div><dt className="text-muted-foreground">Risk score</dt><dd className="text-xl font-bold">{pct(a.score)}</dd></div>
+            <div><dt className="text-muted-foreground">{a.source === "rule" ? "Matched" : "Risk score"}</dt><dd className="text-xl font-bold">{a.source === "rule" ? "Safety phrase" : pct(a.score)}</dd>{a.source === "rule" && <dd className="text-xs text-muted-foreground">AI score {pct(a.score)}</dd>}</div>
             <div><dt className="text-muted-foreground">Priority</dt><dd className="font-semibold">{a.priority}</dd></div>
             <div><dt className="text-muted-foreground">Source</dt><dd className="font-semibold">{a.source === "rule" ? "Safety phrase rule" : "AI model"}</dd></div>
             <div><dt className="text-muted-foreground">{a.app ? "From" : "Category"}</dt><dd className="font-semibold">{a.app ? `${a.app}${a.sender ? `, ${a.sender}` : ""}` : CATEGORY_LABELS[a.category]}</dd></div>

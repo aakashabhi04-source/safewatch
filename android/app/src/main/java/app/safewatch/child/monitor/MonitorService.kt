@@ -49,17 +49,20 @@ class MonitorService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!prefs.isConfigured) return
         if (prefs.monitorSince == 0L) prefs.monitorSince = System.currentTimeMillis()
-        val msg = MessageExtractor.simulated(sbn) ?: run {
+        val all = MessageExtractor.simulated(sbn)?.let { listOf(it) } ?: run {
             val appName = MessageExtractor.appName(sbn.packageName, defaultSms) ?: return
             MessageExtractor.extract(sbn, appName)
-        } ?: return
+        }
         // Old messages that were already on the phone before SafeWatch was set up are not alerted on.
         // Uses the message's own time: apps give reposted notifications a new post time.
-        if (msg.time < prefs.monitorSince - GRACE_MS) return
+        val msgs = all.filter { it.time >= prefs.monitorSince - GRACE_MS }
+        if (msgs.isEmpty()) return
         prefs.noteMessageChecked()
         // Off the main thread: the first call loads the saved policy from disk.
         app.worker.execute {
-            if (policy(this).isNew(msg.app, msg.sender, msg.text)) check(msg)
+            for (msg in msgs) {
+                if (policy(this).isNew(msg.app, msg.sender, msg.text)) check(msg)
+            }
         }
     }
 

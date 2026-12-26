@@ -65,6 +65,14 @@ export function createBackend(): Backend {
     if (r.error) throw Object.assign(new Error(r.error.message), r.error);
     return r.data;
   };
+  /** Removes this browser's push subscription row and unsubscribes it (used on sign-out). */
+  const forgetPush = async () => {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    if (!sub) return;
+    await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+    await sub.unsubscribe();
+  };
   const appUrl = () => window.location.origin + window.location.pathname;
 
   return {
@@ -118,6 +126,8 @@ export function createBackend(): Backend {
     async signOut() {
       // "local" clears this device's session without needing the server, so it also works offline.
       signingOut = true;
+      // Stop this phone's notifications for the account first (needs the session; best effort, 3 s at most).
+      await Promise.race([forgetPush(), new Promise((r) => setTimeout(r, 3000))]).catch(() => {});
       try {
         const { error } = await sb.auth.signOut({ scope: "local" });
         // The session is removed before the server is told, so an error only matters if it is still here.
@@ -194,6 +204,13 @@ export function createBackend(): Backend {
           .subscribe();
       }).catch(() => { /* not signed in */ });
       return () => { closed = true; if (ch) sb.removeChannel(ch); };
+    },
+
+    push: {
+      async save({ endpoint, p256dh, auth, userAgent }) {
+        check(await sb.rpc("save_push_subscription", { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_user_agent: userAgent ?? null }));
+      },
+      async remove(endpoint) { check(await sb.from("push_subscriptions").delete().eq("endpoint", endpoint)); },
     },
   };
 }

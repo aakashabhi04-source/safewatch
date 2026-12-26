@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Bell, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { backend } from "@/lib/backend";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { PageTitle } from "@/components/bits";
+import * as push from "@/lib/push";
 
 export default function Settings() {
   const { settings, saveSettings, deleteAll } = useStore();
@@ -65,6 +66,8 @@ export default function Settings() {
         </CardContent>
       </Card>
 
+      {backend.kind === "supabase" && backend.push && <PushCard />}
+
       <Card className="mt-5 border-teal-200">
         <CardHeader><CardTitle>Child's phone app (Android)</CardTitle>
           <CardDescription>Checks new WhatsApp, Instagram and SMS messages on your child's Android phone and texts you only when one is flagged. Safe messages are ignored and never saved.</CardDescription></CardHeader>
@@ -92,5 +95,66 @@ export default function Settings() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** Turns instant notifications (Web Push) on or off for the phone this is opened on. */
+function PushCard() {
+  const [state, setState] = useState<push.PushStatus | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const refresh = () => push.status().then(setState, () => setState("unsupported"));
+  useEffect(() => {
+    refresh();
+    // coming back from iOS Settings after allowing notifications
+    const on = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
+
+  async function run(fn: () => Promise<void>, ok: string) {
+    setBusy(true); setMsg(null);
+    try { await fn(); setMsg(ok); }
+    catch (err) { setMsg(err instanceof Error ? err.message : String(err)); }
+    finally { setBusy(false); refresh(); }
+  }
+
+  const iphone = push.isIOS();
+  return (
+    <Card className="mt-5 border-teal-200">
+      <CardHeader><CardTitle className="flex items-center gap-2"><Bell className="h-5 w-5" />Instant notifications on this phone</CardTitle>
+        <CardDescription>Get a notification within seconds when your child's phone flags a message, even when SafeWatch is closed. It shows the category, app and sender, never the message itself.</CardDescription></CardHeader>
+      <CardContent className="flex flex-col gap-3 text-sm">
+        {state === null && <p className="text-muted-foreground">Checking this phone…</p>}
+        {state === "unsupported" && <p>This browser can't receive notifications. On iPhone use iOS 16.4 or later and open SafeWatch from the Home Screen; on Android use Chrome.</p>}
+        {state === "needs-install" && (
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li>Open this site in <b>Safari</b> (iOS 16.4 or later).</li>
+            <li>Tap <b>Share</b> &gt; <b>Add to Home Screen</b>.</li>
+            <li>Open SafeWatch from the Home Screen, sign in, and come back here to turn notifications on.</li>
+          </ol>
+        )}
+        {state === "no-key" && <p>Notifications aren't set up on the server yet. Ask whoever runs your SafeWatch account to finish the notification setup (see the README).</p>}
+        {state === "denied" && (
+          <p>Notifications are blocked for SafeWatch. {iphone
+            ? <>Open the iPhone <b>Settings</b> &gt; <b>Notifications</b> &gt; <b>SafeWatch</b> and turn on <b>Allow Notifications</b>, then come back here.</>
+            : <>Allow notifications for this site in your browser's site settings, then reload this page.</>}</p>
+        )}
+        {state === "off" && (
+          <Button className="self-start" disabled={busy} onClick={() => run(push.enable, "Notifications are on for this phone.")}>Turn on</Button>
+        )}
+        {state === "on" && (
+          <>
+            <p className="font-semibold text-teal-800">On for this phone.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" disabled={busy} onClick={() => run(push.showTest, "A test notification was sent to this phone.")}>Send a test</Button>
+              <Button variant="outline" disabled={busy} onClick={() => run(push.disable, "Notifications are off for this phone.")}>Turn off</Button>
+            </div>
+            <p className="text-xs text-muted-foreground">Turn this on separately on each phone that should get alerts. Signing out turns it off for this phone.</p>
+          </>
+        )}
+        {msg && <p className="rounded-lg bg-secondary p-3">{msg}</p>}
+      </CardContent>
+    </Card>
   );
 }

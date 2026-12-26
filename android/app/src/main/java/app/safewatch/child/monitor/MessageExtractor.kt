@@ -45,29 +45,61 @@ object MessageExtractor {
             ?.toString()?.trim().orEmpty()
         val m = Regex("""^(whatsapp|instagram|sms):(.*)$""", RegexOption.IGNORE_CASE).find(title) ?: return null
         val app = when (m.groupValues[1].lowercase()) { "whatsapp" -> "WhatsApp"; "instagram" -> "Instagram"; else -> "Messages" }
-        return if (text.isEmpty()) null else IncomingMessage(app, m.groupValues[2].trim(), text, sbn.postTime)
+        return if (text.isEmpty()) null else IncomingMessage(app, m.groupValues[2].trim(), clean(text), sbn.postTime)
     }
 
-    fun extract(sbn: StatusBarNotification, appName: String): IncomingMessage? {
-        val n = sbn.notification ?: return null
-        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
-        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return null
+    /** How many of the newest messages in one chat notification are read. */
+    private const val MAX_MESSAGES = 5
 
-        // Chat apps use MessagingStyle: take the newest message that someone else sent.
+    /**
+     * The messages in a notification, oldest first. A chat notification can hold several messages
+     * (someone sends two quickly), so each one is returned and checked on its own, never glued
+     * together. Messages already checked are skipped later by the alert policy.
+     */
+    fun extract(sbn: StatusBarNotification, appName: String): List<IncomingMessage> {
+        val n = sbn.notification ?: return emptyList()
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return emptyList()
+        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return emptyList()
+
+        // Chat apps use MessagingStyle: take the newest messages that someone else sent.
         NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)?.let { style ->
-            val msg = style.messages.lastOrNull { it.person != null && it.text != null } ?: return@let
-            val text = msg.text.toString().trim()
-            val sender = msg.person?.name?.toString() ?: style.conversationTitle?.toString() ?: ""
-            if (text.isNotEmpty() && !SUMMARY.matches(text)) return IncomingMessage(appName, sender, text, msg.timestamp.takeIf { it > 0 } ?: messageTime(sbn))
+            val out = style.messages
+                .filter { it.person != null && it.text != null }
+                .takeLast(MAX_MESSAGES)
+                .mapNotNull { msg ->
+                    val text = clean(msg.text.toString())
+                    if (text.isEmpty() || SUMMARY.matches(text)) return@mapNotNull null
+                    val sender = msg.person?.name?.toString() ?: style.conversationTitle?.toString() ?: ""
+                    IncomingMessage(appName, sender, text, msg.timestamp.takeIf { it > 0 } ?: messageTime(sbn))
+                }
+            if (out.isNotEmpty()) return out
         }
 
-        val extras = n.extras ?: return null
-        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
-            ?.toString()?.trim().orEmpty()
-        if (text.isEmpty() || SUMMARY.matches(text)) return null
+        val extras = n.extras ?: return emptyList()
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        return IncomingMessage(appName, title, text, messageTime(sbn))
+        // Inbox-style notifications list one message per line.
+        val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.map { clean(it.toString()) }?.filter { it.isNotEmpty() && !SUMMARY.matches(it) }
+        if (!lines.isNullOrEmpty()) {
+            return lines.takeLast(MAX_MESSAGES).map { IncomingMessage(appName, title, it, messageTime(sbn)) }
+        }
+        val text = clean((extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
+            ?.toString().orEmpty())
+        if (text.isEmpty() || SUMMARY.matches(text)) return emptyList()
+        return listOf(IncomingMessage(appName, title, text, messageTime(sbn)))
     }
+
+    private val LINE_BREAKS = Regex("""[\r\n\u0085\u2028\u2029]+""")
+    private val CONTROL = Regex("""[\p{Cc}\p{Cf}&&[^\n]]+""")
+    private val SPACES = Regex("""[ \t\u00A0\u2000-\u200A\u202F\u205F\u3000]+""")
+
+    /**
+     * Normalises message text: every kind of line break becomes a newline, and invisible
+     * characters become spaces, so words on separate lines are never run together.
+     */
+    fun clean(raw: String): String =
+        raw.replace(LINE_BREAKS, "\n").replace(CONTROL, " ").replace(SPACES, " ")
+            .lines().joinToString("\n") { it.trim() }.trim()
 
     /** The time the app put on the notification (the message time), or when it was posted. */
     private fun messageTime(sbn: StatusBarNotification): Long =

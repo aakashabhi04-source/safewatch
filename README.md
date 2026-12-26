@@ -111,3 +111,34 @@ Before the demo:
 For each rehearsal, use fresh wording for the test messages, or tap **Clear test history** in the
 child app first: it skips messages it has already checked and limits texts per hour. At the end,
 tap **Unlink** in the child app and remove the phone under **Child phones** in the parent app.
+
+## Instant iPhone notifications (Web Push)
+
+When a linked child phone reports an alert, every phone where the parent turned on **Settings > Instant notifications on this phone** gets a notification within seconds, even with SafeWatch closed. The notification shows the priority, category, app and sender, never the message text. Demo alerts never notify.
+
+How it works: the `alerts_push` trigger (`supabase/migrations/20261226100000_push.sql`) calls the `push-alert` Edge Function through `pg_net`; the function sends a Web Push to each saved subscription and deletes subscriptions the push service reports as gone. Nothing secret is stored in this repository.
+
+On iPhone this needs iOS 16.4 or later, and SafeWatch must be opened from the Home Screen (Safari > Share > Add to Home Screen) before the **Turn on** button appears.
+
+### One-time setup (project owner, all in the Supabase dashboard)
+
+1. **VAPID keys.** On any computer run `npx web-push generate-vapid-keys` and keep the public and private key.
+2. **Deploy the function.** Edge Functions > Deploy a new function > name it `push-alert` and paste `supabase/functions/push-alert/index.ts` (or run `supabase functions deploy push-alert --no-verify-jwt`). Open the function's settings and turn **Verify JWT** OFF (the trigger proves itself with a shared secret instead).
+3. **Function secrets.** Edge Functions > Secrets, add:
+   - `VAPID_PUBLIC_KEY` – the public key from step 1
+   - `VAPID_PRIVATE_KEY` – the private key from step 1
+   - `VAPID_SUBJECT` – `mailto:` followed by your email address
+   - `PUSH_WEBHOOK_SECRET` – a long random string (for example from `openssl rand -hex 32`)
+4. **Database.** SQL Editor, run (with the same random string as `PUSH_WEBHOOK_SECRET`):
+   ```sql
+   select vault.create_secret('<same random secret>', 'push_webhook_secret');
+   select vault.create_secret('https://qtmntmylmmveaznzphsk.supabase.co/functions/v1/push-alert', 'push_function_url');
+   ```
+   then run `supabase/migrations/20261226100000_push.sql`. (Database > Extensions should show `pg_net` enabled afterwards.)
+5. **App.** Put the VAPID **public** key in `.env.app` as `VITE_VAPID_PUBLIC_KEY=...` and rebuild/redeploy the app (`npm run build:app`).
+
+Then, on each parent phone: open SafeWatch from the Home Screen > Settings > **Turn on** > Allow, and tap **Send a test**.
+
+To change the secret later, use `select vault.update_secret((select id from vault.secrets where name = 'push_webhook_secret'), '<new secret>');` and update `PUSH_WEBHOOK_SECRET` to match.
+
+Troubleshooting: Edge Functions > push-alert > Logs shows each call (`401` = the two secrets differ; `VAPID keys not set` = step 3). `select * from net._http_response order by created desc limit 5;` shows the trigger's recent calls. Without the Vault secrets the trigger does nothing and alerts are still saved.

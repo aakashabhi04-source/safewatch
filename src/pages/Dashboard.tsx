@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { backend } from "@/lib/backend";
 import { CATEGORY_GROUP, CATEGORY_LABELS } from "@/lib/engine";
-import { formatTime, localDate, pct } from "@/lib/utils";
+import { formatTime, localDate, pct, riskText } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -119,8 +119,8 @@ export default function Dashboard() {
                       <PriorityBadge p={a.priority} /><ReviewBadge s={a.review_status} />{a.is_demo && <Badge variant="demo">Demo</Badge>}
                       <span className="ml-auto text-xs text-muted-foreground">{formatTime(a.created_at)}</span>
                     </div>
-                    <p className="line-clamp-2 text-sm">{a.excerpt}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{CATEGORY_LABELS[a.category] ?? a.category} · risk {pct(a.score)}{a.app ? ` · ${a.app}${a.sender ? `, ${a.sender}` : ""}` : ""}</p>
+                    <p className="line-clamp-2 whitespace-pre-line text-sm">{a.excerpt}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{CATEGORY_LABELS[a.category] ?? a.category} · {riskText(a.score, a.source)}{a.app ? ` · ${a.app}${a.sender ? `, ${a.sender}` : ""}` : ""}</p>
                   </a>
                 </li>
               ))}
@@ -132,9 +132,9 @@ export default function Dashboard() {
                 {alerts.slice(0, 15).map((a) => (
                   <TR key={a.id}>
                     <TD className="whitespace-nowrap text-muted-foreground">{formatTime(a.created_at)}</TD>
-                    <TD className="max-w-[18rem]"><span className="line-clamp-2">{a.excerpt}</span>{a.is_demo && <Badge variant="demo" className="mt-1">Demo</Badge>}</TD>
+                    <TD className="max-w-[18rem]"><span className="line-clamp-2 whitespace-pre-line">{a.excerpt}</span>{a.is_demo && <Badge variant="demo" className="mt-1">Demo</Badge>}</TD>
                     <TD>{CATEGORY_LABELS[a.category] ?? a.category}{a.app && <span className="block text-xs text-muted-foreground">{a.app}{a.sender ? `, ${a.sender}` : ""}</span>}</TD>
-                    <TD className="font-semibold tabular-nums">{pct(a.score)}</TD>
+                    <TD className="font-semibold tabular-nums">{a.source === "rule" ? <span className="text-sm font-medium">Safety phrase</span> : pct(a.score)}</TD>
                     <TD><PriorityBadge p={a.priority} /></TD>
                     <TD><ReviewBadge s={a.review_status} /></TD>
                     <TD><a className="font-semibold text-primary underline-offset-2 hover:underline" href={`#alert-${a.id}`}>Review</a></TD>

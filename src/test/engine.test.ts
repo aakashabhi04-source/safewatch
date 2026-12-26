@@ -110,6 +110,13 @@ describe("classifier", () => {
     expect(ok.flagged).toBe(false);
     expect(ok.priority).toBeNull();
   });
+  it("rates kidnap, weapon and acid threats as threats", () => {
+    for (const t of ["I am going to kidnap you", "I am going to kidnap you\nGun is pointing you escape", "Gun is pointing at you", "im gonna kidnap u", "U r on risk", "you are in danger", "I will throw acid on your face", "i'll leak your pics", "you won't survive tonight", "you can't escape", "main tujhe utha lunga"]) {
+      expect(matchRule(t)?.category, t).toBe("threat");
+      expect(analyse(t).priority, t).toBe("High");
+    }
+    for (const t of ["you are at risk of failing maths", "the gun in the game is pointing up", "my mom kidnapped my phone charger lol", "we will attack the boss level tonight"]) expect(matchRule(t)?.category, t).not.toBe("threat");
+  });
   it("treats banter threats as Medium", () => {
     expect(analyse("I'll kill you if you're late lol").priority).toBe("Medium");
     expect(analyse("i will kill you").priority).toBe("High");

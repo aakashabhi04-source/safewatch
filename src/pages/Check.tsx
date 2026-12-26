@@ -86,18 +86,18 @@ export default function Check() {
             <CardContent className="flex flex-col gap-4 p-5">
               <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                 <div><dt className="text-muted-foreground">Category</dt><dd className="font-semibold">{r.categoryLabel}</dd></div>
-                <div><dt className="text-muted-foreground">Risk score</dt><dd className="text-xl font-bold tabular-nums">{pct(r.score)}</dd></div>
+                <div><dt className="text-muted-foreground">{r.source === "rule" ? "Matched" : "Risk score"}</dt><dd className="text-xl font-bold tabular-nums">{r.source === "rule" ? "Safety phrase" : pct(r.score)}</dd>{r.source === "rule" && <dd className="text-xs text-muted-foreground">AI score {pct(r.score)}</dd>}</div>
                 <div><dt className="text-muted-foreground">Decided by</dt><dd className="font-semibold">{r.source === "rule" ? "Safety phrase rule" : r.engine === "model" ? "AI model" : "Keyword fallback"}</dd></div>
               </dl>
               <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div className={`h-full ${r.priority === "High" ? "bg-high" : r.priority === "Medium" ? "bg-medium" : "bg-low"}`} style={{ width: pct(r.score) }} />
+                <div className={`h-full ${r.priority === "High" ? "bg-high" : r.priority === "Medium" ? "bg-medium" : "bg-low"}`} style={{ width: r.source === "rule" ? (r.priority === "High" ? "100%" : "85%") : pct(r.score) }} />
               </div>
               <div>
                 <p className="mb-2 text-sm font-semibold">Why: the words that most drove this decision</p>
                 <ReasonChips reasons={r.reasons} />
               </div>
               <div className="rounded-lg border bg-muted/30 p-3 text-sm"><Highlighted text={res!.text} reasons={r.reasons} /></div>
-              {r.source === "rule" && <p className="text-xs text-muted-foreground">A safety phrase for {r.categoryLabel.toLowerCase()} matched. {r.category === "harassment" ? "Harassment phrases are Medium priority, or High when the model's score is also high." : r.category === "threat" ? "Threat phrases are High priority, or Medium when the message reads as a joke (for example \"lol\" or \"jk\")." : "Self-harm and grooming phrases are always High priority."} The risk score shown is the bullying model's score.</p>}
+              {r.source === "rule" && <p className="text-xs text-muted-foreground">A safety phrase for {r.categoryLabel.toLowerCase()} matched. {r.category === "harassment" ? "Harassment phrases are Medium priority, or High when the model's score is also high." : r.category === "threat" ? "Threat phrases are High priority, or Medium when the message reads as a joke (for example \"lol\" or \"jk\")." : "Self-harm and grooming phrases are always High priority."} The level comes from the phrase; the AI score is shown for reference only.</p>}
               {res!.alert && (
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => (location.hash = "alert-" + res!.alert!.id)}>Review this alert</Button>

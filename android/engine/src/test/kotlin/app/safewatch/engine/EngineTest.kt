@@ -57,6 +57,14 @@ class EngineTest {
         assertNull("my mom is gonna kill me", Rules.match("my mom is gonna kill me"))
     }
 
+    @Test fun kidnapWeaponAcidThreats() {
+        for (t in listOf("I am going to kidnap you", "I am going to kidnap you\nGun is pointing you escape", "Gun is pointing at you", "im gonna kidnap u", "U r on risk", "you are in danger", "I will throw acid on your face", "i'll leak your pics", "you won't survive tonight", "you can't escape", "main tujhe utha lunga")) {
+            assertEquals(t, "threat", Rules.match(t)?.category)
+            assertEquals(t, Priority.High, model.analyse(t).priority)
+        }
+        for (t in listOf("you are at risk of failing maths", "the gun in the game is pointing up", "my mom kidnapped my phone charger lol", "we will attack the boss level tonight")) assertNotEquals(t, "threat", Rules.match(t)?.category)
+    }
+
     @Test fun banterThreatIsMedium() {
         assertEquals(Priority.Medium, model.analyse("I'll kill you if you're late lol").priority)
         assertEquals(Priority.High, model.analyse("i will kill you").priority)
