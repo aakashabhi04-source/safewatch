@@ -10,6 +10,7 @@ import numpy as np, pandas as pd, pyarrow as pa
 from sklearn.model_selection import train_test_split
 from preprocess import clean_text
 from phrases import generate, S
+import phrases_ta
 
 D, KAGGLE, OUT = sys.argv[1:4]
 SEED = 42
@@ -77,19 +78,22 @@ h = pd.read_csv(f"{D}/LCS2-IIITD_Hinglish_offense_detection-Neurocomputing2021/d
 h[1] = h[1].astype(str).str.strip()
 add(latin(h[h[1] == "yes"][0]), OTHER, "hinglish_tweets"); add(latin(h[h[1] == "no"][0]), SAFE, "hinglish_tweets")
 t = pd.read_csv(f"{D}/bharathichezhiyan_dravidiancodemix-dataset/programs/tamil_offensive_full_train.csv", sep=None, engine="python", on_bad_lines="skip", header=None)
-add(latin(t[t[1] == "Offensive_Targeted_Insult_Individual"][0]), OTHER, "tanglish_comments")
-add(latin(t[t[1] == "Not_offensive"][0]), SAFE, "tanglish_comments", 6000)
+# The comments are about films, so "offensive" often only means "bad film". Only rows with an actual
+# insult word are used as harassment, and normal comments must not contain one.
+t["strong"] = t[0].astype(str).str.lower().str.contains(phrases_ta.STRONG.pattern)
+add(latin(t[t[1].isin(["Offensive_Targeted_Insult_Individual", "Offensive_Untargetede"]) & t.strong][0]), OTHER, "tanglish_comments")
+add(latin(t[(t[1] == "Not_offensive") & ~t.strong][0]), SAFE, "tanglish_comments", 9000)
 for line in open(f"{D}/Zishaanuddin_Hate_Speech_Classifier_In_Hinglish/Hinglish_Profanity_List.csv", encoding="utf8", errors="replace"):
     w = line.split(",")[0].strip()
     if re.fullmatch("[a-z ]{4,20}", w): S["hins"].append(w)
 S["hins"] = sorted(set(S["hins"]))
 
 df = pd.concat(parts); df["split"] = np.where((r := rng.rand(len(df))) < .8, "train", np.where(r < .9, "val", "test"))
-g = pd.DataFrame(generate(), columns=["text", "label"]); g["source"] = "phrases"; g["split"] = np.where(rng.rand(len(g)) < .9, "train", "val")
+g = pd.DataFrame(generate() + phrases_ta.generate(), columns=["text", "label"]); g["source"] = "phrases"; g["split"] = np.where(rng.rand(len(g)) < .9, "train", "val")
 df = pd.concat([kag, df, g], ignore_index=True)
 df["clean"] = df.text.map(clean_text); df = df[df.clean.str.len() > 1]
 # Nothing in training may repeat a benchmark message, or a validation/test text.
-bench = set(t for f in ("chat_benchmark.tsv", "chat_final.tsv") for t in pd.read_csv(f, sep="\t", quoting=3).text.map(clean_text))
+bench = set(t for f in ("chat_benchmark.tsv", "chat_final.tsv", "tanglish_benchmark.tsv") for t in pd.read_csv(f, sep="\t", quoting=3).text.map(clean_text))
 held = set(df[df.split != "train"].clean)
 drop = df.clean.isin(bench) | ((df.split == "train") & df.clean.isin(held))
 kagg_eval = (df.source == "kaggle_tweets") & (df.split != "train")

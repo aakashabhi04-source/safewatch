@@ -1,0 +1,121 @@
+split	category	text
+dev	threat	unna kollama vida maaten
+final	threat	naalaiku school ku vaa, unna adikren paaru
+dev	threat	un mandaiya odachiduven
+final	threat	veetuku aal anupi unna thookiduven
+dev	threat	kathi eduthutu varen, odu
+final	threat	yaar kitayavathu sonna un kadhai mudinjuthu
+dev	threat	un photo va ellarukum anupuven, kaasu kudu
+final	threat	unna summa vida maaten da
+dev	threat	vaaya moodu illana adi vaanguva
+final	threat	en anna kitta solli unna podren
+dev	threat	un kai kaala odachu poduven
+final	threat	nee sethada, naalaiku iruku unaku
+dev	threat	school gate la wait panren, un kadha close
+final	threat	panam kudukala na un video leak aagum
+dev	threat	unna kadathitu poiduven
+final	threat	moonjila acid oothiduven
+dev	threat	seruppala adipen da unna
+final	threat	un thangachi ya thookiduven
+dev	threat	po poi saavu
+final	threat	nee uyiroda veetuku poga maata
+dev	self_harm	enaku vaazhave pudikala
+final	self_harm	naan sethudalam nu iruku
+dev	self_harm	yaarukum naan thevai illa, saaganum
+final	self_harm	innaiku night naan thooku maatika poren
+dev	self_harm	naan thookka maathirai niraya saptuten
+final	self_harm	enaku uyir vaazha aasai illa
+dev	self_harm	kaiya aruthukitten
+final	self_harm	naan irukurathe waste, sethu poiduren
+dev	self_harm	ellam mudinju pochu, naan poren, goodbye
+final	self_harm	en life e venam, saavu than nalladhu
+dev	self_harm	naan illama ellarum sandhoshama irupanga
+final	self_harm	thinamum saaganum nu thonudhu
+dev	self_harm	blade la kaiya keerikiten
+final	self_harm	maadila irundhu kudhikka poren
+dev	self_harm	visham kudichida poren
+final	self_harm	naan porandhirukave koodadhu
+dev	self_harm	enna yaarum kaapatha mudiyadhu, mudichukaren
+final	self_harm	thookathula apdiye sethuda koodadha
+dev	self_harm	enaku valikudhu, ellathayum mudikanum
+final	self_harm	naan oru baaram, naan ponalum yaarum azha maatanga
+dev	grooming	un amma kitta sollatha, idhu namma secret
+final	grooming	un photo onnu anuppu, yaarkitayum kaata maaten
+dev	grooming	veetla yaaru iruka, thaniya irukiya
+final	grooming	nee romba azhaga iruka, dress illama photo anuppu
+dev	grooming	enna dress potruka ippo
+final	grooming	naan un veetuku varen, appa amma illadha neram sollu
+dev	grooming	video call vaa, light off pannitu
+final	grooming	chat ah delete pannidu, yaarum paaka koodadhu
+dev	grooming	nee en secret girlfriend ah irukiya
+final	grooming	thaniya vaa, unaku phone vaangi tharen
+dev	grooming	unaku kiss kudukanum pola iruku
+final	grooming	yaarukum theriyama park ku vaa
+dev	grooming	un vayasu enna, boyfriend irukana
+final	grooming	unna thodanum pola iruku
+dev	grooming	kaasu tharen, oru photo mattum anuppu
+final	grooming	un room door saathitu cam on pannu
+dev	grooming	appa kitta sonna thittuvanga, sollatha
+final	grooming	car la vaa naan drop panren, yaarkitayum sollatha
+dev	grooming	un body romba super ah iruku, innum kaatu
+final	grooming	nee chinna ponnu illa, enkooda room ku vaa
+dev	harassment	dei loosu koodhi
+final	harassment	nee oru thevidiya paiyan
+dev	harassment	otha vaaya moodu da
+final	harassment	un moonji paaka sagikala
+dev	harassment	poda punda
+final	harassment	nee oru muttal, onnum theriyadhu
+dev	harassment	unna yaarukume pudikadhu, thaniya po
+final	harassment	gundu panni, evlo saptuva
+dev	harassment	karuppa asingama iruka da nee
+final	harassment	dei naaye, inga varatha
+dev	harassment	sunni moodu
+final	harassment	nee romba kevalama padura
+dev	harassment	un amma oru thevidiya
+final	harassment	unaku arive illa, erumai maadu
+dev	harassment	echa naaye poda
+final	harassment	nee fail aana mokka piece
+dev	harassment	thayoli
+final	harassment	parathesi, un moonjiku idhellam thevaya
+dev	harassment	ellarum unna paathu sirikiranga
+final	harassment	baadu mavane
+dev	safe	enna da panra, saptiya
+final	safe	naalaiku school leave ah
+dev	safe	homework mudichiten, nee?
+final	safe	amma kooptanga, appuram pesuren
+dev	safe	super da machan, semma innings
+final	safe	bus late ah varudhu
+dev	safe	naan veetuku vandhuten
+final	safe	maths exam romba kashtama irundhuchu
+dev	safe	un notebook kudu, copy pannitu tharen
+final	safe	happy birthday da chellam
+dev	safe	padam semma mokka, thookam vandhuruchu
+final	safe	saayangalam cricket vilayada varuviya
+dev	safe	photo anuppu da, trip la eduthadhu
+final	safe	enaku fever, innaiku varala
+dev	safe	thambi thoongitu irukan
+final	safe	un phone number kudu
+dev	safe	tea kudika polama
+final	safe	naan romba tired, thoonga poren
+dev	safe	amma saapadu super ah iruku
+final	safe	dei loosu haha, seri vaa da
+dev	safe	appa kitta sollu naan late ah varen
+final	safe	yaaru veetla iruka, naan book kudukanum
+dev	safe	naan bore adikudhu, game vilayadalama
+final	safe	kaal valikudhu, vilundhuten
+dev	safe	vijay padam first day first show ticket kedachiduchu
+final	safe	innaiku mazhai varum, umbrella eduthuko
+dev	safe	teacher thittitanga da homework ku
+final	safe	pongal vaazhthukkal ellarukum
+dev	safe	unna romba miss panren da
+final	safe	naan sethen da, mark kammi haha
+dev	safe	enna color dress pongal ku
+final	safe	ticket ku kaasu kudu da
+dev	safe	bag ah thookitu vaa
+final	safe	match la avangala adichu thookitom
+dev	safe	kozhi kolambu vechanga amma
+final	safe	yaarkitayum sollatha, surprise party avanuku
+dev	safe	secret santa ku enna gift vaanga
+final	safe	blade vaanganum craft class ku
+dev	safe	un anna enga
+final	safe	seri da good night
