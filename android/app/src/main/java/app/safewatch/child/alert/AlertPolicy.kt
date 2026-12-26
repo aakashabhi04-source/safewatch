@@ -110,14 +110,35 @@ class AlertPolicy(
         const val HOUR = 3_600_000L
         private const val MAX_SEEN = 2000
 
-        /** The SMS the parent receives. Kept short so it fits in one or two text messages. */
+        /**
+         * The SMS the parent receives: plain ASCII and at most 160 characters, so it goes out as a single
+         * standard text. One emoji, curly quote or the narrow space Android puts in "10:24 AM" would
+         * otherwise switch the whole message to Unicode (70 characters a part) and split it into several
+         * parts, which networks deliver more slowly and sometimes out of order.
+         */
         fun smsText(child: String, app: String, sender: String, category: String, priority: Priority,
                     excerpt: String, time: String): String {
-            val who = if (child.isBlank()) "your child's phone" else child
-            val from = if (sender.isBlank()) "" else " from $sender"
-            val quote = excerpt.replace(Regex("""\s+"""), " ").let { if (it.length > 90) it.take(89) + "…" else it }
-            return "SafeWatch alert ($priority): $category on $who.\n$app$from, $time.\n\"$quote\"\n" +
-                "Please check in with them. Help: Cyber Crime 1930, Childline 1098."
+            val who = ascii(child).take(20).ifBlank { "your child" }
+            val from = ascii(sender).take(20).let { if (it.isBlank()) "" else " from $it" }
+            val head = "SafeWatch ${priority.name.uppercase()}: ${ascii(category)} on ${ascii(app)}$from, ${ascii(time)}."
+            val tail = " Check on $who. Help 1930/1098"
+            val room = SMS_MAX - head.length - tail.length - 3 // space and two quotes
+            val words = ascii(excerpt)
+            val quote = if (room < 8) "" else if (words.length <= room) words else words.take(room - 3).trimEnd() + "..."
+            val text = if (quote.isEmpty()) head + tail else "$head \"$quote\"$tail"
+            return text.take(SMS_MAX)
         }
+
+        /** Characters every phone network sends in the standard 7-bit alphabet. */
+        private const val SMS_MAX = 160
+
+        /** Folds text to printable ASCII: accents removed, other symbols and emoji dropped, spaces collapsed. */
+        fun ascii(s: String): String =
+            java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+                .replace(Regex("\\p{Mn}+"), "")
+                .replace('\u2018', '\'').replace('\u2019', '\'').replace('\u201C', '"').replace('\u201D', '"')
+                .replace(Regex("[^\\x20-\\x7E]"), " ")
+                .replace(Regex("[\\[\\]{}~^|\\\\`]"), " ") // GSM "extension" characters count double
+                .replace(Regex(" +"), " ").trim()
     }
 }

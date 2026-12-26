@@ -107,8 +107,19 @@ class AlertPolicyTest {
 
     @Test fun smsIsShortAndClear() {
         val sms = AlertPolicy.smsText("Anu", "WhatsApp", "Ravi", "Threat", Priority.High, "i know where you live ".repeat(10), "5:40 pm")
-        assertTrue(sms.startsWith("SafeWatch alert (High): Threat on Anu."))
-        assertTrue(sms.contains("1930"))
-        assertTrue(sms.length < 320)
+        assertTrue(sms, sms.startsWith("SafeWatch HIGH: Threat on WhatsApp from Ravi, 5:40 pm."))
+        assertTrue(sms.contains("Check on Anu. Help 1930/1098"))
+        assertTrue(sms.length <= 160)
+    }
+
+    @Test fun smsFitsOneStandardText() {
+        // Android writes "10:24\u202FAM"; emoji and curly quotes would force a multi-part Unicode SMS.
+        val sms = AlertPolicy.smsText("Ānu", "WhatsApp", "Ravi \uD83D\uDE0E", "Harassment", Priority.Medium,
+            "you\u2019re such a loser \uD83D\uDE02\uD83D\uDE02 nobody likes you ".repeat(5), "10:24\u202FAM")
+        assertTrue(sms, sms.length <= 160)
+        assertTrue(sms, sms.all { it.code in 0x20..0x7E })
+        assertTrue(sms, sms.contains("10:24 AM"))
+        assertTrue(sms, sms.contains("you're such a loser"))
+        assertTrue(sms, sms.endsWith("Check on Anu. Help 1930/1098"))
     }
 }
