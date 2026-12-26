@@ -15,11 +15,11 @@ source's terms before using the model commercially; it was trained for a college
 | `LCS2-IIITD/Hinglish_offense_detection-Neurocomputing2021` | Hinglish hate / normal tweets |
 | `bharathichezhiyan/dravidiancodemix-dataset` | Tanglish insults / normal comments |
 | `Zishaanuddin/Hate_Speech_Classifier_In_Hinglish` | Hinglish abuse word list |
-| `phrases.py` (written for this project) | short phone-style messages for every category |
+| `phrases.py`, `phrases_ta.py` (written for this project) | short phone-style messages for every category, in English and Tanglish |
 
 `chat_benchmark.tsv` was used while tuning; `chat_final.tsv` was written before the final model was
-trained and scored once. Both are removed from the training data. They were written by the same
-author as `phrases.py`, so treat their scores as a guide, not as proof of accuracy on real children's chats.
+trained and scored only at release. `tanglish_benchmark.tsv` has a `dev` half used for tuning and a `final` half. All three are removed from the training data. They were written by the same
+author as the phrase files, so treat their scores as a guide, not as proof of accuracy on real children's chats.
 
 ## Rebuild
 

@@ -16,7 +16,7 @@ checks each message on the phone with the same detector as the web app, and send
 | Linking with the parent app, alert upload, offline queue | `app/.../sync/` |
 
 The model is `public/model.json` converted to a compact binary by `scripts/model-to-bin.mjs`
-(87,398 features). `EngineTest` checks the Kotlin port against scikit-learn on the 6,901-tweet test set.
+(83,915 features). `EngineTest` checks the Kotlin port against scikit-learn on the 6,901-tweet test set.
 
 ## Privacy and safety rules
 

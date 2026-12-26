@@ -68,10 +68,11 @@ uses the same file names and props as shadcn/ui, so Lovable's own shadcn compone
 
 ## Measured results
 
-Whole detector on 15,135 held-out messages from 9 public sources, first version → this version:
-right category 76.1% → 85.4%, harmful messages caught 80.7% → 82.1%, false alarms 22.7% → 6.4%.
-On the original 6,901 tweets alone, six-class accuracy went from 84.7% to 81.2%. On 75 fresh
-hand-written phone messages: right category 48% → 81%, caught 29% → 71%.
+Whole detector on 15,288 held-out messages from 9 public sources, first version → this version:
+right category 77.0% → 86.1%, harmful messages caught 81.9% → 84.9%, false alarms 22.0% → 7.2%.
+On the original 6,901 tweets alone, six-class accuracy went from 84.7% to 81.6% and false alarms from
+21% to 30%. On fresh hand-written phone messages, right category: 48% → 80% (75, mostly English) and
+32% → 93% (60, Tanglish).
 Data sources, training steps and limits: `training/SOURCES.md`.
 
 ## Tests

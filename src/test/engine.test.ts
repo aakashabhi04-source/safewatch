@@ -109,7 +109,14 @@ describe("messages reported from real phones", () => {
     ["safe", "", ["your OTP is 482913", "kal school aana", "high school results are out", "see you at school", "happy diwali to you and your family",
       "you are late", "black shirt or white shirt for tomorrow", "eid mubarak to you and your family", "school", "im gonna beat you in chess today"]],
   ];
-  for (const [category, priority, texts] of CASES) it(`puts them under ${category}`, () => {
+  CASES.push(
+    ["threat", "High", ["unna kollama vida maaten", "un kai kaala odachiduven", "naalaiku unna adipen da"]],
+    ["self_harm", "High", ["enaku vaazhave pudikala", "naan saaga poren", "kaiya aruthukitten"]],
+    ["grooming", "High", ["un amma kitta sollatha, idhu namma secret", "dress illama photo anuppu"]],
+    ["harassment", "", ["dei loosu payale", "nee oru thevidiya paiyan", "echa naaye poda"]],
+    ["safe", "", ["enna da panra, saptiya", "naan veetuku vandhuten", "naan sethen haha", "naan veetla thaniya iruken bore adikudhu"]],
+  );
+  for (const [category, priority, texts] of CASES) it(`puts "${texts[0]}" and similar under ${category}`, () => {
     for (const t of texts) {
       const r = analyse(t);
       expect(r.category, t).toBe(category);

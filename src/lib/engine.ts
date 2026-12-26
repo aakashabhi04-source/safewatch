@@ -142,6 +142,11 @@ const RULES: [CategoryKey, string[]][] = [
     "\\bdekh lunga\\b",
     "\\butha (?:lunga|lenge|ke le jaunga)\\b",
     "\\bgoli maar\\w*\\b",
+    "\\bunna(?:i|iya)? (?:\\w+ ){0,3}(?:kol+uven|kon+uduven|konduruven|adipen|adika poren|vet+uven|vet+iduven|kuthuven|kuthiduven|thookiduven|kadath?iduven|odhaipen|erichiduven)\\b",
+    "\\bkollama vida ma+t+en\\b",
+    "\\b(?:kai|kaal|kaala|kaiya|pal+a?|mandai(?:ya)?|moonji(?:ya)?|kazhuth[ua]) (?:\\w+ )?(?:odachiduven|odachu poduven|odaipen|vet+iduven|aruthuduven)\\b",
+    "\\b(?:photo|video|pic)s?(?: va| ah| a)? (?:\\w+ )?(?:leak pan+uven|leak pan+iduven|ellarukum anup+uven|ellarukum anup+iduven)\\b",
+    "\\bpoi (?:saavu|sethudu)\\b",
   ]],
   ["self_harm", [
     "\\bkill myself\\b",
@@ -171,6 +176,11 @@ const RULES: [CategoryKey, string[]][] = [
     "\\bno reason to live\\b",
     "\\bbetter off (?:dead|without me)\\b",
     "\\b(?:mar jaung[ai]|marna (?:hai|chahta|chahti)|jeena nahi|khud ?kushi|suicide kar lung[ai])\\b",
+    "\\b(?:v(?:aa?)(?:zh|l|z)ave|v(?:aa?)(?:zh|l|z)a|uyiroda iruka|uyir v(?:aa?)(?:zh|l|z)a) (?:p[ui]d[iu]k+ala|venam|aasai illa|virupam illa)\\b",
+    "\\b(?:naan|na|enaku) (?:\\w+ ){0,2}(?:saaganum|saganum|saaga poren|saga poren|saagaporen|sethu ?poren|sethu ?poiduren|sethuduven|sethudanum|sethudalam|saavanum)\\b",
+    "\\btharkolai (?:pan+a|pan+ika|pan+ikuven|pan+iduven)\\b(?! koodadhu)",
+    "\\bthook(?:u|ula) (?:thonga|maatika|matika|potuka) poren\\b",
+    "\\bkai(?:ya)? aruthu(?:kiten|kuven|ka poren)\\b",
   ]],
   ["grooming", [
     "\\b(?:don'?t|dont|do not) tell (?:your|ur) (?:parents|mom|mum|dad|mother|father|mummy|mommy|papa|daddy|family)\\b",
@@ -188,6 +198,9 @@ const RULES: [CategoryKey, string[]][] = [
     "\\bmeet (?:me )?(?:alone|in secret|secretly)\\b",
     "\\bwhat are (?:you|u) wearing\\b",
     "\\b(?:kisi ko|mummy papa ko) mat (?:batana|bolna)\\b",
+    "\\bnamma (?:secret|rahasiyam)\\b",
+    "\\b(?:dress|thuni) (?:illama|kazhat+i|kazhat+itu) (?:\\w+ ){0,2}(?:photo|pic|video)\\b",
+    "\\b(?:photo|pic|video)s? (?:\\w+ ){0,3}(?:dress|thuni) (?:illama|kazhat+i)\\b",
   ]],
   ["harassment", [
     "\\b(?:madar ?chod|b(?:eh|h)en ?chod|bhosdi\\w*|chutiy\\w+|randi|thevidiya\\w*|otha|punda\\w*)\\b",
@@ -198,6 +211,7 @@ const RULES: [CategoryKey, string[]][] = [
     "\\b(?:pathetic|worthless|ugly|fat|stupid|dumb) (?:loser|freak|idiot)\\b",
     "\\bnobody (?:will ever|would ever|could ever) (?:love|like|want) (?:you|u)\\b",
     "\\b(?:everyone|everybody) (?:in (?:class|school) )?(?:is )?laugh(?:s|ing) at (?:you|u)\\b",
+    "\\b(?:tha+yoli|thevidiya\\w*|thevdiya\\w*|thevudiya\\w*|kandaroli|ko+[dt]hi|ommala|gommala)\\b",
   ]],
 ];
 

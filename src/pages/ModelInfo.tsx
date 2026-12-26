@@ -1,31 +1,33 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageTitle } from "@/components/bits";
 
-// Whole detector (phrase rules + model) on 15,135 held-out messages from 9 public sources, old and new
-// on the same rows (training/compare.mjs). Model-only figures are in training/metrics.json.
+// Whole detector (phrase rules + model) on 15,288 held-out messages from 9 public sources, first version
+// and this one on the same rows (training/compare.mjs). Model-only figures are in training/metrics.json.
 const HEADLINE = [
-  { label: "Right category, 15,135 held-out messages", value: "85.4%" },
-  { label: "Harmful messages caught", value: "82.1%" },
-  { label: "False alarms, all safe messages", value: "6.4%" },
-  { label: "False alarms on everyday SMS", value: "1.6%" },
+  { label: "Right category, 15,288 held-out messages", value: "86.1%" },
+  { label: "Harmful messages caught", value: "84.9%" },
+  { label: "False alarms, all safe messages", value: "7.2%" },
+  { label: "False alarms on everyday SMS", value: "2.2%" },
 ];
 const COMPARE = [
-  { label: "Right category", model: 0.854, old: 0.761 },
-  { label: "Harmful messages caught", model: 0.821, old: 0.807 },
-  { label: "Self-harm put under Self-harm", model: 0.822, old: 0.346 },
-  { label: "Grooming put under Grooming", model: 0.78, old: 0.023 },
-  { label: "Threats put under Threat (36 examples)", model: 0.5, old: 0.194 },
-  { label: "Safe messages left alone", model: 0.936, old: 0.773 },
+  { label: "Right category", model: 0.861, old: 0.77 },
+  { label: "Harmful messages caught", model: 0.849, old: 0.819 },
+  { label: "Self-harm put under Self-harm", model: 0.801, old: 0.346 },
+  { label: "Grooming put under Grooming", model: 0.712, old: 0.023 },
+  { label: "Threats put under Threat (36 examples)", model: 0.472, old: 0.194 },
+  { label: "Tanglish insults caught (47 examples)", model: 0.702, old: 0.064 },
+  { label: "Safe messages left alone", model: 0.928, old: 0.78 },
 ];
 const PER_CLASS = [
-  ["Age", 0.956, 0.955, 0.955], ["Ethnicity", 0.965, 0.942, 0.953], ["Gender", 0.862, 0.815, 0.838],
-  ["Religion", 0.935, 0.927, 0.931], ["Harassment", 0.681, 0.425, 0.523], ["Threat", 0.444, 0.444, 0.444],
-  ["Self-harm", 0.763, 0.775, 0.769], ["Grooming", 0.75, 0.773, 0.761], ["Safe", 0.859, 0.94, 0.898],
+  ["Age", 0.947, 0.957, 0.952], ["Ethnicity", 0.961, 0.946, 0.953], ["Gender", 0.847, 0.829, 0.838],
+  ["Religion", 0.922, 0.936, 0.929], ["Harassment", 0.654, 0.469, 0.546], ["Threat", 0.372, 0.444, 0.405],
+  ["Self-harm", 0.754, 0.754, 0.754], ["Grooming", 0.775, 0.705, 0.738], ["Safe", 0.883, 0.933, 0.907],
 ] as const;
 const LIMITS = [
-  "On the original 6,901 cyberbullying tweets alone, six-class accuracy is 81.2%; the first model scored 84.7% there. The new model gives up some of that to handle everyday chat, threats, self-harm and grooming.",
-  "On 75 new hand-written phone messages it caught 71% of the harmful ones (the first version caught 29%), so some dangerous messages are still missed.",
-  "Hinglish and Tanglish are only partly covered, in English letters only: it caught 20% of the Hinglish and 51% of the Tanglish abusive comments. Tamil and Hindi script is not read.",
+  "On the original 6,901 cyberbullying tweets alone, six-class accuracy is 81.6% (first model: 84.7%) and false alarms are 30% (first model: 21%). The new model gives up some of that to handle everyday chat, Tanglish, threats, self-harm and grooming.",
+  "On 75 new hand-written English-first phone messages it caught 73% of the harmful ones (the first version caught 29%), so some dangerous messages are still missed.",
+  "On 60 new hand-written Tanglish messages it chose the right category for 93%. The same author wrote its Tanglish training phrases, so expect lower accuracy on real chats.",
+  "English and Tanglish (Tamil in English letters) only. Tamil script is not read, and Hindi is only partly covered.",
   "Public data has few real threats (36 in the test), so the threat figure is uncertain; the phrase rules back it up.",
   "No sarcasm detection: friendly teasing can be flagged and polite-sounding bullying can be missed. Every alert needs an adult's review.",
 ];
@@ -76,7 +78,7 @@ export default function ModelInfo() {
               <li><b>Text cleaning:</b> lowercase, URLs and @mentions replaced, leetspeak normalised (3→e, 1→i, 0→o, @→a, $→s), repeated letters squashed, slang expanded.</li>
               <li><b>Safety phrase rules:</b> multi-word phrases for self-harm and grooming (always High priority), threats (High, or Medium when the message reads as a joke, such as "lol" or "jk"), and common insults such as "everyone hates you" (Medium, or High if the model agrees).</li>
               <li><b>Identity labels:</b> age, ethnicity, gender and religion are only used when the message contains words about them. In short messages, a topic word alone ("school", "black") does not raise an alert.</li>
-              <li><b>Classifier:</b> logistic regression on TF-IDF features (87,398 words and word pairs) over 9 categories: age, ethnicity, gender, religion, harassment, threat, self-harm, grooming and safe.</li>
+              <li><b>Classifier:</b> logistic regression on TF-IDF features (83,915 words and word pairs) over 9 categories: age, ethnicity, gender, religion, harassment, threat, self-harm, grooming and safe.</li>
               <li><b>Risk score</b> = 1 − P(not bullying). Flag at ≥ 0.74; High ≥ 0.90, Medium ≥ 0.80, else Low. Threat, self-harm and grooming are never shown as Low.</li>
               <li>Every check runs on the device, in the browser or in the child app. Safe messages are never sent anywhere; only flagged excerpts are saved to the parent's private account.</li>
             </ol>
