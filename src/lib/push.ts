@@ -10,7 +10,16 @@ export type PushStatus =
   | "off"
   | "on";
 
-const vapidKey = () => ((import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? "").trim();
+// The public key comes from the build (VITE_VAPID_PUBLIC_KEY) or, normally, from the server.
+// It is fetched in status() so that enable() can ask for permission straight away on a tap.
+let serverKey = "";
+const vapidKey = () => ((import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? "").trim() || serverKey;
+
+async function loadKey(): Promise<string> {
+  if (vapidKey() || !backend.push) return vapidKey();
+  try { serverKey = (await backend.push.publicKey()).trim(); } catch { /* offline: try again later */ }
+  return vapidKey();
+}
 
 export const isIOS = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -45,7 +54,7 @@ async function registration(): Promise<ServiceWorkerRegistration> {
 export async function status(): Promise<PushStatus> {
   if (!isSupported()) return isIOS() && !isStandalone() ? "needs-install" : "unsupported";
   if (isIOS() && !isStandalone()) return "needs-install";
-  if (!vapidKey()) return "no-key";
+  if (!(await loadKey())) return "no-key";
   if (Notification.permission === "denied") return "denied";
   if (Notification.permission !== "granted") return "off";
   const reg = await navigator.serviceWorker.getRegistration();

@@ -211,6 +211,14 @@ export function createBackend(): Backend {
         check(await sb.rpc("save_push_subscription", { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_user_agent: userAgent ?? null }));
       },
       async remove(endpoint) { check(await sb.from("push_subscriptions").delete().eq("endpoint", endpoint)); },
+      async publicKey() {
+        const r = await sb.rpc("push_public_key");
+        if (!r.error && typeof r.data === "string" && r.data) return r.data;
+        // No key yet: the sender creates its keys once and returns only the public one.
+        const f = await sb.functions.invoke("push-alert", { body: { init: true } });
+        const k = (f.data as { publicKey?: string } | null)?.publicKey;
+        return typeof k === "string" ? k : "";
+      },
     },
   };
 }

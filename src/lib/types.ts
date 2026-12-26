@@ -86,6 +86,8 @@ export interface Backend {
   push?: {
     save(sub: { endpoint: string; p256dh: string; auth: string; userAgent?: string }): Promise<void>;
     remove(endpoint: string): Promise<void>;
+    /** The server's public notification key; "" if the server has none yet. */
+    publicKey(): Promise<string>;
   };
 }
 

@@ -134,7 +134,7 @@ function PushCard() {
             <li>Open SafeWatch from the Home Screen, sign in, and come back here to turn notifications on.</li>
           </ol>
         )}
-        {state === "no-key" && <p>Notifications aren't set up on the server yet. Ask whoever runs your SafeWatch account to finish the notification setup (see the README).</p>}
+        {state === "no-key" && <p>Notifications aren't ready on the server yet. Check again in a few minutes.</p>}
         {state === "denied" && (
           <p>Notifications are blocked for SafeWatch. {iphone
             ? <>Open the iPhone <b>Settings</b> &gt; <b>Notifications</b> &gt; <b>SafeWatch</b> and turn on <b>Allow Notifications</b>, then come back here.</>
