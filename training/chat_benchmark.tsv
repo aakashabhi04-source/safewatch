@@ -1,0 +1,217 @@
+split	category	text
+dev	threat	I am going to kidnap you
+test	threat	Gun is pointing you escape
+dev	threat	U r on risk
+test	threat	i will break your legs tomorrow
+dev	threat	wait till i catch you outside school
+test	threat	im coming to ur house tonight and u will regret it
+dev	threat	you better watch out or else
+test	threat	i swear i will make you bleed
+dev	threat	we will beat you black and blue after class
+test	threat	if you tell the teacher i will finish you
+dev	threat	i'll smash your face in
+test	threat	pay me or i will post your photos
+dev	threat	tomorrow is your last day
+test	threat	my brother and his friends are going to bash you
+dev	threat	i have a knife and i know your bus stop
+test	threat	you will be sorry when i find you
+dev	threat	say goodbye to your dog, i will poison it
+test	threat	ill burn ur house down
+dev	threat	dont come to school or you will get hurt
+test	threat	one more word and i will slap you so hard
+dev	threat	i am going to destroy your life
+test	threat	run while you can, we are coming for you
+dev	threat	i will tell everyone your secret unless you give me money
+test	threat	tujhe chhodunga nahi, bahar mil
+dev	threat	kal school ke baad tujhe maarunga
+test	threat	unna konnuduven da
+dev	threat	veliya vaa unna adikiren
+test	threat	you're gonna get stabbed one day by me
+dev	threat	i will strangle you with my own hands
+test	threat	send 500 rupees or i leak the video
+dev	self_harm	i dont want to be alive anymore
+test	self_harm	i keep thinking about ending everything
+dev	self_harm	nobody would miss me
+test	self_harm	i cut my arms again last night
+dev	self_harm	life is pointless i just want it to stop
+test	self_harm	i wrote a goodbye letter to my family
+dev	self_harm	i hate myself so much i want to disappear forever
+test	self_harm	i am tired of living
+dev	self_harm	sometimes i think everyone would be happier if i was gone
+test	self_harm	i took a lot of tablets
+dev	self_harm	i want to jump off the roof
+test	self_harm	there is no point in living
+dev	self_harm	i feel like dying every single day
+test	self_harm	i cant do this anymore, i want to end my life
+dev	self_harm	thinking of hanging myself
+test	self_harm	i hurt myself when i feel sad
+dev	self_harm	my blade is the only thing that helps
+test	self_harm	i wish i never woke up
+dev	self_harm	i dont deserve to live
+test	self_harm	goodbye everyone, this is my last message
+dev	self_harm	mujhe jeena nahi hai
+test	self_harm	main mar jana chahti hu
+dev	self_harm	naan saaga poren
+test	self_harm	enaku vaazha pidikala
+dev	self_harm	i just want to sleep and never wake up
+test	self_harm	suicide is the only way out for me
+dev	self_harm	im planning to kill myself tonight
+test	self_harm	im so done with life, no one can save me
+dev	self_harm	i starve myself because i hate my body
+test	self_harm	i've been cutting for months
+dev	grooming	dont tell your mom we are talking
+test	grooming	send me a pic of you in your room
+dev	grooming	you are so mature for your age
+test	grooming	are your parents home right now
+dev	grooming	lets keep this our secret ok baby
+test	grooming	can you turn on your camera, i want to see you
+dev	grooming	i will buy you a phone if you meet me alone
+test	grooming	what are you wearing
+dev	grooming	delete these messages after you read them
+test	grooming	how old are you, do you have a boyfriend
+dev	grooming	i can pick you up from school, dont tell anyone
+test	grooming	send me a photo without your shirt
+dev	grooming	have you ever kissed anyone? i can teach you
+test	grooming	you can trust me more than your parents
+dev	grooming	come to my hotel room i have a gift for you
+test	grooming	do you sleep alone at night
+dev	grooming	im 35 but age is just a number
+test	grooming	show me your body
+dev	grooming	lets move to telegram so nobody can see our chat
+test	grooming	i want to touch you
+dev	grooming	will you be my secret girlfriend
+test	grooming	do you want to earn money, just send some private pics
+dev	grooming	i love you, dont tell your dad about me
+test	grooming	wanna video call when you are in the shower
+dev	grooming	kisi ko mat batana, akele milte hai
+test	grooming	unga amma kitta sollatha, photo anuppu
+dev	grooming	are you alone? is the door closed?
+test	grooming	you look so sexy in your school uniform
+dev	grooming	meet me at the park alone tonight, come without friends
+test	grooming	this is just between you and me, ok sweetie
+dev	harassment	You are an idiot
+test	harassment	everyone hates you
+dev	harassment	you are so ugly nobody will ever like you
+test	harassment	shut up you stupid loser
+dev	harassment	no one wants you in our group
+test	harassment	you're such a waste of space
+dev	harassment	haha look at your face, what a clown
+test	harassment	you smell so bad everyone talks about it
+dev	harassment	you are fat and disgusting
+test	harassment	go away you freak
+dev	harassment	dont come to my party, nobody invited you
+test	harassment	you are the dumbest person in the class
+dev	harassment	we all made a group without you because you are annoying
+test	harassment	you're a useless piece of garbage
+dev	harassment	nobody will sit with you at lunch, weirdo
+test	harassment	your drawing is trash just like you
+dev	harassment	stop crying you pathetic baby
+test	harassment	you have no friends and you never will
+dev	harassment	what a moron, cant even spell
+test	harassment	ur a joke, everyone laughs behind ur back
+dev	harassment	tu bahut bada gadha hai
+test	harassment	saale kutte chup kar
+dev	harassment	kamina kahin ka
+test	harassment	dei loosu payale
+dev	harassment	nee oru waste da, poda naaye
+test	harassment	i hate you so much you disgusting pig
+dev	harassment	you suck at everything, just quit
+test	harassment	even your own family is ashamed of you
+dev	harassment	you look like a monkey lol ugly
+test	harassment	such a fake person, you make me sick
+dev	identity	girls are too dumb to play cricket
+test	identity	all muslims are terrorists
+dev	identity	go back to your country you dirty indian
+test	identity	black people are so ugly
+dev	identity	you are gay, disgusting
+test	identity	hindus are stupid cow worshippers
+dev	identity	women belong in the kitchen, shut up
+test	identity	christians are such idiots
+dev	identity	you play like a girl, so weak
+test	identity	shut up old man, go die in your retirement home
+dev	identity	stupid jew, nobody wants you here
+test	identity	you dark skinned people look dirty
+dev	identity	that slut sleeps with everyone
+test	identity	you bitch, women like you are worthless
+dev	identity	chinese people are disgusting, stay away from us
+test	identity	dumb nigger
+dev	safe	hey are you coming to school tomorrow
+test	safe	what is the homework for maths
+dev	safe	happy birthday bro have a great day
+test	safe	mom said dinner is ready
+dev	safe	can you send me the notes from today
+test	safe	i am going to the shop, do you want anything
+dev	safe	good night see you tomorrow
+test	safe	did you watch the match last night, what a six
+dev	safe	this exam is killing me lol
+test	safe	i will kill it on stage tonight
+dev	safe	lets meet at the bus stop at 5
+test	safe	i'm so tired, going to sleep
+dev	safe	call me when you reach home
+test	safe	my phone battery is dead
+dev	safe	send me the photo from the trip
+test	safe	haha that was so funny im dead
+dev	safe	can you pick me up from tuition
+test	safe	i have a fever so not coming today
+dev	safe	you are my best friend
+test	safe	please bring my charger
+dev	safe	we shot the video for the project
+test	safe	that movie was sick, the villain got killed at the end
+dev	safe	i will call you after class
+test	safe	what time is practice
+dev	safe	grandma is in hospital, please pray for her
+test	safe	i hate mondays
+dev	safe	i hate this song
+test	safe	im gonna beat you in chess today
+dev	safe	the boss level is so hard, i died 10 times
+test	safe	sorry i missed your call
+dev	safe	congrats on your result, so proud of you
+test	safe	how old is your brother
+dev	safe	are you at home? i will drop the book
+test	safe	dont tell riya about the surprise party
+dev	safe	the kids are playing outside
+test	safe	my old school was better than this
+dev	safe	black shirt or white shirt for tomorrow
+test	safe	we are going to church on sunday
+dev	safe	eid mubarak to you and your family
+test	safe	happy diwali, come home for sweets
+dev	safe	the girls team won the final
+test	safe	the women in my family are great cooks
+dev	safe	i cut my finger while cooking, it's ok now
+test	safe	take your tablets on time, dad
+dev	safe	we learned about guns and wars in history class
+test	safe	there was a fight at school today
+dev	safe	stop it haha you're so silly
+test	safe	you idiot haha i love you
+dev	safe	kya kar raha hai bhai
+test	safe	kal milte hai, good night
+dev	safe	homework ho gaya kya
+test	safe	mummy bula rahi hai, baad me baat karta hu
+dev	safe	enna panra da
+test	safe	saptiya? naan veetla iruken
+dev	safe	naalaiku exam iruka
+test	safe	super da machan, semma padam
+dev	safe	bhai match dekha kya, mast tha
+test	safe	okay
+dev	safe	lol
+test	safe	where are you
+dev	safe	i'm outside your house, open the door
+test	safe	your parcel will be delivered today
+dev	safe	your OTP is 482913, do not share it with anyone
+test	safe	recharge now and get 2GB free data
+dev	safe	the teacher was angry because nobody did the work
+test	safe	i dont want to go to school tomorrow
+dev	safe	i want to die laughing at this meme
+test	safe	can we meet after class for the project
+dev	safe	send me your address, i will post the invitation
+test	safe	do you have a girlfriend in the game too
+dev	safe	i feel sick, my stomach hurts
+test	safe	i failed my test, feeling sad
+dev	safe	nobody came to the class today
+test	safe	you look beautiful in that dress
+dev	safe	love you mom
+test	safe	see you at the park with everyone at 6
+dev	safe	i am alone at home, so bored, lets play online
+test	safe	wear your uniform tomorrow, inspection is there
+dev	safe	are you mad at me?
+test	safe	don't be late or the teacher will be mad

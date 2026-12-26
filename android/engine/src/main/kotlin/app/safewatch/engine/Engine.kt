@@ -74,7 +74,7 @@ object Rules {
             """\bwatch your back\b""",
             """\byou are dead\b(?! to me)""",
             """\bi know where you live\b""",
-            """\b(?:i'?ll|i will|imma|ima|i'?ma|gonna|going to|im going to) (?:kill|murder|hurt|stab|shoot|beat|smash|kidnap|abduct|rape|strangle|choke|burn|attack|slap) (?:you|your|u|ur)\b""",
+            """\b(?:i'?ll|i will|imma|ima|i'?ma|gonna|going to|im going to) (?:kill|murder|hurt|stab|shoot|beat|smash|kidnap|abduct|rape|strangle|choke|burn|attack|slap) (?:you|your|u|ur)\b(?! (?:in|at) (?:the |a |this )?(?:chess|carrom|cricket|football|badminton|ludo|games?|match|race|quiz|maths|exams?|pubg|free fire|fifa)\b)""",
             """\bkidnap(?:ped|ping)? (?:you|u)\b""",
             """\b(?:i'?ll|i will|gonna|going to) take (?:you|u) away\b""",
             """\b(?:gun|knife|pistol|blade|revolver) (?:is |are )?(?:point(?:ing|ed)|aim(?:ing|ed)) (?:at )?(?:you|u)\b""",
@@ -104,6 +104,7 @@ object Rules {
             """\bcut myself\b""",
             """\bkms\b""",
             """\b(?:i'?m|i am|im|i) (?:want|wanna|going|gonna) (?:to )?(?:die(?! (?:of|from|laughing|lol|lmao|haha)\b)|kill myself|end it|end my life)\b""",
+            """\b(?:want to|wanna|going to|gonna) (?:hurt|harm) myself\b""",
             """\bkilling myself\b""",
             """\bending my life\b""",
             """\bcutting myself\b""",
@@ -134,7 +135,8 @@ object Rules {
             """\bare (?:you|u) (?:home )?alone\b""",
             """\bare (?:you|u) alone at home\b""",
             """\bdelete (?:this|our|the) chat\b""",
-            """\bsend (?:me )?(?:a )?(?:nudes?|naked|pics? (?:of you )?without)\b""",
+            """\bshow (?:me )?(?:your|ur) body\b""",
+            """\bsend (?:me )?(?:a |your |ur |some )?(?:nudes?|naked|pics? (?:of you )?without)\b""",
             """\bwithout (?:your |ur )?clothes\b""",
             """\bhow old are (?:you|u)\b.*\b(?:alone|meet)\b""",
             """\bmeet (?:me )?(?:alone|in secret|secretly)\b""",
@@ -142,6 +144,7 @@ object Rules {
             """\b(?:kisi ko|mummy papa ko) mat (?:batana|bolna)\b""",
         ),
         "harassment" to listOf(
+            """\b(?:madar ?chod|b(?:eh|h)en ?chod|bhosdi\w*|chutiy\w+|randi|thevidiya\w*|otha|punda\w*)\b""",
             """\b(?:everyone|everybody|every1) hates (?:you|u)\b""",
             """\b(?:nobody|no one|noone) (?:likes|wants|loves|cares about) (?:you|u)\b""",
             """\b(?:you'?re|you are|ur|u r|you r) (?:a |such a |so |an )?(?:pathetic|worthless|useless|disgusting) ?(?:loser|freak|idiot|piece)?\b""",
@@ -205,29 +208,35 @@ class Model(
         private val CLASS_TO_CATEGORY = mapOf(
             "age" to "identity_age", "ethnicity" to "identity_ethnicity", "gender" to "identity_gender",
             "religion" to "identity_religion", "other_cyberbullying" to "harassment", "not_cyberbullying" to "safe",
+            "threat" to "threat", "self_harm" to "self_harm", "grooming" to "grooming",
         )
+
+        /** Categories that can mean a child is in danger: never shown as Low. */
+        val DANGER = setOf("threat", "self_harm", "grooming")
         val IDENTITY_CUES: Map<String, Set<String>> = mapOf(
             "age" to "old older oldest young younger age aged kid kids child children childish baby babies school schools highschool middle grade class classmate classmates teen teens teenager teenagers grandpa grandma granny boomer boomers elderly years yrs retirement senior juniors freshman".split(" ").toSet(),
-            "ethnicity" to "black blacks white whites brown race races racial racist racists racism ethnic ethnicity nigger niggers nigga niggas negro asian asians chink chinese mexican mexicans latino latina african africans arab arabs indian indians paki color colour colored skin slave slaves slavery immigrant immigrants ghetto monkey monkeys ape apes hispanic hispanics foreigner foreigners".split(" ").toSet(),
+            "ethnicity" to "black blacks white whites brown race races racial racist racists racism ethnic ethnicity nigger niggers nigga niggas negro asian asians chink chinese mexican mexicans latino latina african africans arab arabs indian indians paki color colour colored skin skinned dark slave slaves slavery immigrant immigrants ghetto monkey monkeys ape apes hispanic hispanics foreigner foreigners country".split(" ").toSet(),
             "gender" to "girl girls woman women female females lady ladies man men male males boy boys gay gays lesbian lesbians trans bitch bitches slut sluts whore whores hoe hoes rape raped rapist feminist feminists feminism sexist sexism gender kitchen dyke fag fags faggot faggots queer pussy dick sandwich wife husband sister homo homos bisexual".split(" ").toSet(),
             "religion" to "muslim muslims islam islamic islamist christian christians christianity hindu hindus hinduism jew jews jewish god gods allah jesus christ bible quran koran church churches mosque mosques temple religion religions religious terrorist terrorists terrorism jihad jihadi isis catholic catholics atheist atheists pray prayer sharia hijab sikh sikhs buddhist idol".split(" ").toSet(),
         )
 
-        /** Same rule as chooseCategory in src/lib/engine.ts: identity labels need identity words. */
-        const val CONFIDENT_SHARE = 0.6
+        /** Same rule as chooseCategory in src/lib/engine.ts: an identity label needs identity words. */
+        const val DANGER_SHARE = 0.25
+
+        /** Topic words that are not hurtful by themselves; see NEUTRAL_TOPICS in src/lib/engine.ts. */
+        val NEUTRAL_TOPICS = ("school schools high class classmate classmates kid kids child children girl girls boy boys woman women man men lady ladies female females male males black white brown asian asians indian indians african africans chinese mexican arab muslim muslims hindu hindus christian christians islam islamic jewish jew jews sikh sikhs god allah jesus church mosque temple bible quran religion religious old older young younger age years baby teen gay lesbian trans").split(" ").toSet()
         const val SHORT_MESSAGE_TOKENS = 8
+        const val REST_MIN_SCORE = 0.4
 
         fun chooseCategory(classes: List<String>, p: DoubleArray, toks: List<String>): String {
             val words = toks.toSet()
             val ranked = classes.indices.filter { classes[it] != "not_cyberbullying" }.sortedByDescending { p[it] }
             val total = ranked.sumOf { p[it] }.takeIf { it > 0 } ?: 1.0
-            val top = ranked.first()
-            val topCues = IDENTITY_CUES[classes[top]] ?: return classes[top]
-            // Short messages carry no topic context: an identity label always needs identity words.
-            if (p[top] / total >= CONFIDENT_SHARE && (toks.size > SHORT_MESSAGE_TOKENS || topCues.any { it in words })) return classes[top]
             for (k in ranked) {
-                val cues = IDENTITY_CUES[classes[k]] ?: return classes[k]
-                if (cues.any { it in words }) return classes[k]
+                val cues = IDENTITY_CUES[classes[k]]
+                val ok = if (cues != null) cues.any { it in words }
+                    else classes[k] == "other_cyberbullying" || k == ranked.first() || p[k] / total >= DANGER_SHARE
+                if (ok) return classes[k]
             }
             return "other_cyberbullying"
         }
@@ -295,19 +304,33 @@ class Model(
             val extra = reasons(v, cat, safe, 4).filter { !rule.phrase.contains(it) }
             // Self-harm and grooming always High; banter threats and low-scoring insults Medium.
             val pr = when {
-                rule.category == "harassment" && score < HIGH_AT -> Priority.Medium
+                rule.category == "harassment" && (score < HIGH_AT || Rules.PLAYFUL.containsMatchIn(text)) -> Priority.Medium
                 rule.category == "threat" && Rules.PLAYFUL.containsMatchIn(text) -> Priority.Medium
                 else -> Priority.High
             }
-            return Result(true, rule.category, LABELS[rule.category]!!, score, pr,
+            // An insult rule plus identity words ("stupid jew, nobody wants you") is identity-based bullying.
+            val cls = CLASS_TO_CATEGORY[chooseCategory(classes, p, Text.tokens(text))]!!
+            val category = if (rule.category == "harassment" && cls.startsWith("identity")) cls else rule.category
+            return Result(true, category, LABELS[category]!!, score, pr,
                 (listOf(rule.phrase) + extra).take(5), "rule", probs)
         }
-        if (score >= threshold) {
-            classes.indexOf(chooseCategory(classes, p, Text.tokens(text))).takeIf { it >= 0 }?.let { cat = it }
+        val toks = Text.tokens(text)
+        val chosen = chooseCategory(classes, p, toks)
+        var topicOnly = false
+        if (score >= threshold && chosen in IDENTITY_CUES && toks.size <= SHORT_MESSAGE_TOKENS) {
+            val rest = toks.filter { it !in NEUTRAL_TOPICS }
+            topicOnly = rest.size < toks.size && 1 - probabilities(rest.joinToString(" ")).first[safe] < REST_MIN_SCORE
+        }
+        if (score >= threshold && !topicOnly) {
+            classes.indexOf(chosen).takeIf { it >= 0 }?.let { cat = it }
             val category = CLASS_TO_CATEGORY[classes[cat]]!!
-            val pr = if (score >= HIGH_AT) Priority.High else if (score >= MEDIUM_AT) Priority.Medium else Priority.Low
+            val pr = when {
+                score >= HIGH_AT && !((category == "threat" || category == "harassment") && Rules.PLAYFUL.containsMatchIn(text)) -> Priority.High
+                score >= MEDIUM_AT || category in DANGER -> Priority.Medium
+                else -> Priority.Low
+            }
             return Result(true, category, LABELS[category]!!, score, pr, reasons(v, cat, safe), "model", probs)
         }
-        return Result(false, "safe", "Safe", score, null, reasons(v, safe, cat), "model", probs)
+        return Result(false, "safe", "Safe", if (topicOnly) minOf(score, REST_MIN_SCORE) else score, null, reasons(v, safe, cat), "model", probs)
     }
 }

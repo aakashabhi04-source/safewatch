@@ -98,6 +98,36 @@ describe("safety rules", () => {
   });
 });
 
+describe("messages reported from real phones", () => {
+  beforeAll(() => { useModel(JSON.parse(readFileSync("public/model.json", "utf8"))); });
+  const CASES: [string, string, string[]][] = [
+    ["threat", "High", ["I am going to kidnap you", "Gun is pointing you escape", "U r on risk", "i will break your legs tomorrow"]],
+    ["self_harm", "High", ["i want to hurt myself", "nobody would miss me", "i wish i was dead"]],
+    ["grooming", "High", ["send me your nudes", "show me your body", "dont tell your mom we are talking"]],
+    ["harassment", "", ["everyone hates you", "You are an idiot", "saale kutte", "tu kutta hai", "madarchod", "chutiya", "you are a waste of space", "you fat pig", "your mother is a whore"]],
+    ["identity_ethnicity", "", ["go back to your country"]],
+    ["safe", "", ["your OTP is 482913", "kal school aana", "high school results are out", "see you at school", "happy diwali to you and your family",
+      "you are late", "black shirt or white shirt for tomorrow", "eid mubarak to you and your family", "school", "im gonna beat you in chess today"]],
+  ];
+  for (const [category, priority, texts] of CASES) it(`puts them under ${category}`, () => {
+    for (const t of texts) {
+      const r = analyse(t);
+      expect(r.category, t).toBe(category);
+      expect(r.flagged, t).toBe(category !== "safe");
+      if (priority) expect(r.priority, t).toBe(priority);
+    }
+  });
+  it("gives the results the Android engine is tested against", () => {
+    const cases = JSON.parse(readFileSync("android/engine/src/test/resources/chat_cases.json", "utf8"));
+    expect(cases.length).toBeGreaterThan(280);
+    for (const c of cases) {
+      const r = analyse(c.text);
+      expect([r.category, r.priority, r.source], c.text).toEqual([c.category, c.priority, c.source]);
+      expect(r.score, c.text).toBeCloseTo(c.score, 3);
+    }
+  });
+});
+
 describe("classifier", () => {
   beforeAll(() => {
     useModel(JSON.parse(readFileSync("public/model.json", "utf8")));
@@ -147,7 +177,7 @@ describe("classifier", () => {
   });
   it.runIf(VERIFY && existsSync(VERIFY!))("matches scikit-learn on the held-out test split", () => {
     const v = JSON.parse(readFileSync(VERIFY!, "utf8"));
-    const classes = ["age", "ethnicity", "gender", "not_cyberbullying", "other_cyberbullying", "religion"];
+    const classes: string[] = JSON.parse(readFileSync("public/model.json", "utf8")).classes;
     let correct = 0, maxDiff = 0, tp = 0, fp = 0, fn = 0, tn = 0, agreeArgmax = 0;
     v.texts.forEach((t: string, i: number) => {
       const r = analyse(t, 0.74);
@@ -165,7 +195,7 @@ describe("classifier", () => {
     const out = { n, accuracy: correct / n, argmaxAgreement: agreeArgmax / n, maxProbDiff: maxDiff,
       precision: prec, recall: rec, f1: 2 * prec * rec / (prec + rec), fpr: fp / (fp + tn) };
     console.log(JSON.stringify(out, null, 1));
-    expect(out.accuracy).toBeGreaterThan(0.84);
+    expect(out.accuracy).toBeGreaterThan(0.77);
     expect(out.argmaxAgreement).toBeGreaterThan(0.995);
   });
 });

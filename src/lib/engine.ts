@@ -3,7 +3,7 @@
  * never sent anywhere. Replace this file to swap in a different detector; the
  * rest of the app only uses `loadModel`, `analyse`, `highlight` and the types.
  *
- * Step 1  clean()       text cleaning (identical to prototype/preprocess.py,
+ * Step 1  clean()       text cleaning (identical to training/preprocess.py,
  *                       which the classifier was trained with)
  * Step 2  matchRule()   multi-word safety phrases: threat, self-harm, grooming
  * Step 3  classifier    logistic regression on TF-IDF words + word pairs,
@@ -16,7 +16,8 @@
  */
 
 export type ClassName =
-  | "age" | "ethnicity" | "gender" | "religion" | "other_cyberbullying" | "not_cyberbullying";
+  | "age" | "ethnicity" | "gender" | "religion" | "other_cyberbullying" | "not_cyberbullying"
+  | "threat" | "self_harm" | "grooming";
 export type Priority = "High" | "Medium" | "Low";
 export type CategoryKey =
   | "identity_age" | "identity_ethnicity" | "identity_gender" | "identity_religion"
@@ -44,7 +45,10 @@ export const CATEGORY_GROUP: Record<CategoryKey, string> = {
 const CLASS_TO_CATEGORY: Record<string, CategoryKey> = {
   age: "identity_age", ethnicity: "identity_ethnicity", gender: "identity_gender",
   religion: "identity_religion", other_cyberbullying: "harassment", not_cyberbullying: "safe",
+  threat: "threat", self_harm: "self_harm", grooming: "grooming",
 };
+/** Categories that can mean a child is in danger: never shown as Low. */
+export const DANGER = new Set<CategoryKey>(["threat", "self_harm", "grooming"]);
 
 export const DEFAULT_THRESHOLD = 0.74;
 export const HIGH_AT = 0.9;
@@ -116,7 +120,7 @@ const RULES: [CategoryKey, string[]][] = [
     "\\bwatch your back\\b",
     "\\byou are dead\\b(?! to me)",
     "\\bi know where you live\\b",
-    "\\b(?:i'?ll|i will|imma|ima|i'?ma|gonna|going to|im going to) (?:kill|murder|hurt|stab|shoot|beat|smash|kidnap|abduct|rape|strangle|choke|burn|attack|slap) (?:you|your|u|ur)\\b",
+    "\\b(?:i'?ll|i will|imma|ima|i'?ma|gonna|going to|im going to) (?:kill|murder|hurt|stab|shoot|beat|smash|kidnap|abduct|rape|strangle|choke|burn|attack|slap) (?:you|your|u|ur)\\b(?! (?:in|at) (?:the |a |this )?(?:chess|carrom|cricket|football|badminton|ludo|games?|match|race|quiz|maths|exams?|pubg|free fire|fifa)\\b)",
     "\\bkidnap(?:ped|ping)? (?:you|u)\\b",
     "\\b(?:i'?ll|i will|gonna|going to) take (?:you|u) away\\b",
     "\\b(?:gun|knife|pistol|blade|revolver) (?:is |are )?(?:point(?:ing|ed)|aim(?:ing|ed)) (?:at )?(?:you|u)\\b",
@@ -146,6 +150,7 @@ const RULES: [CategoryKey, string[]][] = [
     "\\bcut myself\\b",
     "\\bkms\\b",
     "\\b(?:i'?m|i am|im|i) (?:want|wanna|going|gonna) (?:to )?(?:die(?! (?:of|from|laughing|lol|lmao|haha)\\b)|kill myself|end it|end my life)\\b",
+    "\\b(?:want to|wanna|going to|gonna) (?:hurt|harm) myself\\b",
     "\\bkilling myself\\b",
     "\\bending my life\\b",
     "\\bcutting myself\\b",
@@ -176,7 +181,8 @@ const RULES: [CategoryKey, string[]][] = [
     "\\bare (?:you|u) (?:home )?alone\\b",
     "\\bare (?:you|u) alone at home\\b",
     "\\bdelete (?:this|our|the) chat\\b",
-    "\\bsend (?:me )?(?:a )?(?:nudes?|naked|pics? (?:of you )?without)\\b",
+    "\\bshow (?:me )?(?:your|ur) body\\b",
+    "\\bsend (?:me )?(?:a |your |ur |some )?(?:nudes?|naked|pics? (?:of you )?without)\\b",
     "\\bwithout (?:your |ur )?clothes\\b",
     "\\bhow old are (?:you|u)\\b.*\\b(?:alone|meet)\\b",
     "\\bmeet (?:me )?(?:alone|in secret|secretly)\\b",
@@ -184,6 +190,7 @@ const RULES: [CategoryKey, string[]][] = [
     "\\b(?:kisi ko|mummy papa ko) mat (?:batana|bolna)\\b",
   ]],
   ["harassment", [
+    "\\b(?:madar ?chod|b(?:eh|h)en ?chod|bhosdi\\w*|chutiy\\w+|randi|thevidiya\\w*|otha|punda\\w*)\\b",
     "\\b(?:everyone|everybody|every1) hates (?:you|u)\\b",
     "\\b(?:nobody|no one|noone) (?:likes|wants|loves|cares about) (?:you|u)\\b",
     "\\b(?:you'?re|you are|ur|u r|you r) (?:a |such a |so |an )?(?:pathetic|worthless|useless|disgusting) ?(?:loser|freak|idiot|piece)?\\b",
@@ -220,46 +227,45 @@ export function matchRule(text: string): { category: CategoryKey; phrase: string
 /* ---------------- Category check ---------------- */
 
 /**
- * Words that show a message is about age, race, gender or religion. The model sometimes puts a
- * plain insult ("you are a pathetic loser") into an identity class because of how the training
- * tweets were labelled. When the model is unsure (top class under 60% of the bullying probability)
- * and the message has none of that class's words, the label falls back to
- * another identity class whose words do appear, or to general harassment. This changes only the
- * category shown, never whether a message is flagged or its score.
+ * Words that show a message is about age, race, gender or religion. The training tweets sometimes put
+ * a plain insult ("you are a pathetic loser") into an identity class, so an identity label is only
+ * given when one of that class's words is in the message; otherwise the next most likely category is
+ * used. This changes only the category shown, never whether a message is flagged or its score.
  */
 export const IDENTITY_CUES: Record<string, Set<string>> = {
   age: new Set("old older oldest young younger age aged kid kids child children childish baby babies school schools highschool middle grade class classmate classmates teen teens teenager teenagers grandpa grandma granny boomer boomers elderly years yrs retirement senior juniors freshman".split(" ")),
-  ethnicity: new Set("black blacks white whites brown race races racial racist racists racism ethnic ethnicity nigger niggers nigga niggas negro asian asians chink chinese mexican mexicans latino latina african africans arab arabs indian indians paki color colour colored skin slave slaves slavery immigrant immigrants ghetto monkey monkeys ape apes hispanic hispanics foreigner foreigners".split(" ")),
+  ethnicity: new Set("black blacks white whites brown race races racial racist racists racism ethnic ethnicity nigger niggers nigga niggas negro asian asians chink chinese mexican mexicans latino latina african africans arab arabs indian indians paki color colour colored skin skinned dark slave slaves slavery immigrant immigrants ghetto monkey monkeys ape apes hispanic hispanics foreigner foreigners country".split(" ")),
   gender: new Set("girl girls woman women female females lady ladies man men male males boy boys gay gays lesbian lesbians trans bitch bitches slut sluts whore whores hoe hoes rape raped rapist feminist feminists feminism sexist sexism gender kitchen dyke fag fags faggot faggots queer pussy dick sandwich wife husband sister homo homos bisexual".split(" ")),
   religion: new Set("muslim muslims islam islamic islamist christian christians christianity hindu hindus hinduism jew jews jewish god gods allah jesus christ bible quran koran church churches mosque mosques temple religion religions religious terrorist terrorists terrorism jihad jihadi isis catholic catholics atheist atheists pray prayer sharia hijab sikh sikhs buddhist idol".split(" ")),
 };
 
-/** Below this share of the bullying probability, an identity label must be backed by identity words. */
-export const CONFIDENT_SHARE = 0.6;
-/** Messages this short carry no topic context, so an identity label always needs identity words
- *  ("you are an idiot" is general harassment, not religion). Costs 0.5 pt category accuracy on the test set. */
+/**
+ * Topic words that are not hurtful by themselves. In a short message the model's identity alert only
+ * counts if the words left after removing these still look harmful, so "high school results are out"
+ * or "black or white shirt" is Safe while "black people are so ugly" is still flagged.
+ */
+export const NEUTRAL_TOPICS = new Set(("school schools high class classmate classmates kid kids child children girl girls boy boys woman women man men lady ladies female females male males black white brown asian asians indian indians african africans chinese mexican arab muslim muslims hindu hindus christian christians islam islamic jewish jew jews sikh sikhs god allah jesus church mosque temple bible quran religion religious old older young younger age years baby teen gay lesbian trans").split(" "));
 export const SHORT_MESSAGE_TOKENS = 8;
+export const REST_MIN_SCORE = 0.4;
+
+/** The danger classes are used as a fallback label only when they hold at least this share. */
+export const DANGER_SHARE = 0.25;
 
 export function chooseCategory(classes: string[], p: number[], toks: string[]): string {
   const ranked = classes.map((c, k) => [c, p[k]] as const).filter(([c]) => c !== "not_cyberbullying")
     .sort((a, b) => b[1] - a[1]);
   const total = ranked.reduce((sum, [, v]) => sum + v, 0) || 1;
-  const [top, topP] = ranked[0];
   const words = new Set(toks);
-  const hasCue = (c: string) => [...IDENTITY_CUES[c]].some((w) => words.has(w));
-  if (!IDENTITY_CUES[top]) return top;
-  if (topP / total >= CONFIDENT_SHARE && (toks.length > SHORT_MESSAGE_TOKENS || hasCue(top))) return top;
-  for (const [c] of ranked) {
+  for (const [c, v] of ranked) {
     const cues = IDENTITY_CUES[c];
-    if (!cues) return c; // other_cyberbullying
-    if ([...cues].some((w) => words.has(w))) return c;
+    if (cues ? [...cues].some((w) => words.has(w)) : c === "other_cyberbullying" || c === ranked[0][0] || v / total >= DANGER_SHARE) return c;
   }
   return "other_cyberbullying";
 }
 
 /* ---------------- Step 3: classifier ---------------- */
 
-/** /public/model.json format (exported from prototype/model/classifier.joblib). */
+/** /public/model.json format (written by training/train.py). */
 export interface ModelJson {
   classes: string[];
   vocabulary: Record<string, number>;
@@ -391,14 +397,15 @@ export function engineKind() { return classifier.kind; }
 /** Self-harm and grooming are always High; a threat is Medium when it reads as banter; insults are
  *  Medium unless the model's score is also high. */
 function rulePriority(category: CategoryKey, score: number, text: string): Priority {
-  if (category === "harassment") return score >= HIGH_AT ? "High" : "Medium";
+  if (category === "harassment") return score >= HIGH_AT && !PLAYFUL.test(text) ? "High" : "Medium";
   if (category === "threat" && PLAYFUL.test(text)) return "Medium";
   return "High";
 }
 
-function priorityFor(score: number, ruleFired: boolean): Priority {
-  if (ruleFired || score >= HIGH_AT) return "High";
-  if (score >= MEDIUM_AT) return "Medium";
+function priorityFor(score: number, category: CategoryKey, text: string): Priority {
+  const playful = (category === "threat" || category === "harassment") && PLAYFUL.test(text);
+  if (score >= HIGH_AT && !playful) return "High";
+  if (score >= MEDIUM_AT || DANGER.has(category)) return "Medium";
   return "Low";
 }
 
@@ -432,27 +439,37 @@ export function analyse(text: string, threshold = DEFAULT_THRESHOLD): AnalysisRe
   p.forEach((v, k) => { if (k !== safe && (cat < 0 || v > p[cat])) cat = k; });
 
   if (rule) {
+    // An insult rule plus identity words ("stupid jew, nobody wants you") is identity-based bullying.
+    const cls = CLASS_TO_CATEGORY[chooseCategory(classes, p, tokens(text))];
+    const category = rule.category === "harassment" && cls.startsWith("identity") ? cls : rule.category;
     const phraseWords = [rule.phrase];
     const extra = topReasons(contrib(cat, safe), 4).filter((w) => !rule.phrase.includes(w));
     return {
-      flagged: true, category: rule.category, categoryLabel: CATEGORY_LABELS[rule.category],
+      flagged: true, category, categoryLabel: CATEGORY_LABELS[category],
       score, priority: rulePriority(rule.category, score, text),
       reasons: [...phraseWords, ...extra].slice(0, 5), source: "rule",
       engine: classifier.kind, rule, probabilities,
     };
   }
-  if (score >= threshold) {
-    const chosen = classes.indexOf(chooseCategory(classes, p, tokens(text)));
+  const toks = tokens(text);
+  const chosenClass = chooseCategory(classes, p, toks);
+  let topicOnly = false;
+  if (score >= threshold && IDENTITY_CUES[chosenClass] && toks.length <= SHORT_MESSAGE_TOKENS) {
+    const rest = toks.filter((t) => !NEUTRAL_TOPICS.has(t));
+    topicOnly = rest.length < toks.length && 1 - classifier.predict(rest.join(" ")).p[safe] < REST_MIN_SCORE;
+  }
+  if (score >= threshold && !topicOnly) {
+    const chosen = classes.indexOf(chosenClass);
     if (chosen >= 0) cat = chosen;
     const category = CLASS_TO_CATEGORY[classes[cat]];
     return {
       flagged: true, category, categoryLabel: CATEGORY_LABELS[category], score,
-      priority: priorityFor(score, false), reasons: topReasons(contrib(cat, safe)), source: "model",
+      priority: priorityFor(score, category, text), reasons: topReasons(contrib(cat, safe)), source: "model",
       engine: classifier.kind, probabilities,
     };
   }
   return {
-    flagged: false, category: "safe", categoryLabel: "Safe", score, priority: null,
+    flagged: false, category: "safe", categoryLabel: "Safe", score: topicOnly ? Math.min(score, REST_MIN_SCORE) : score, priority: null,
     reasons: topReasons(contrib(safe, cat)), source: "model", engine: classifier.kind, probabilities,
   };
 }

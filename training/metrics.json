@@ -1,0 +1,547 @@
+{
+ "alpha": 0.12,
+ "features": 87398,
+ "train_rows": 111154,
+ "dropped_noisy": 1580,
+ "val": {
+  "n": 17264,
+  "accuracy": 0.8775,
+  "macro_f1": 0.8656,
+  "caught": 0.8294,
+  "false_alarms": 0.0505
+ },
+ "val_per_class": {
+  "age": {
+   "precision": 0.952,
+   "recall": 0.953,
+   "f1-score": 0.952,
+   "support": 1222.0
+  },
+  "ethnicity": {
+   "precision": 0.966,
+   "recall": 0.937,
+   "f1-score": 0.952,
+   "support": 1259.0
+  },
+  "gender": {
+   "precision": 0.866,
+   "recall": 0.807,
+   "f1-score": 0.836,
+   "support": 1260.0
+  },
+  "grooming": {
+   "precision": 0.849,
+   "recall": 0.816,
+   "f1-score": 0.832,
+   "support": 261.0
+  },
+  "not_cyberbullying": {
+   "precision": 0.864,
+   "recall": 0.949,
+   "f1-score": 0.905,
+   "support": 9188.0
+  },
+  "other_cyberbullying": {
+   "precision": 0.784,
+   "recall": 0.505,
+   "f1-score": 0.614,
+   "support": 2162.0
+  },
+  "religion": {
+   "precision": 0.945,
+   "recall": 0.933,
+   "f1-score": 0.939,
+   "support": 1245.0
+  },
+  "self_harm": {
+   "precision": 0.793,
+   "recall": 0.828,
+   "f1-score": 0.81,
+   "support": 268.0
+  },
+  "threat": {
+   "precision": 0.962,
+   "recall": 0.94,
+   "f1-score": 0.951,
+   "support": 399.0
+  },
+  "macro avg": {
+   "precision": 0.887,
+   "recall": 0.852,
+   "f1-score": 0.866,
+   "support": 17264.0
+  },
+  "weighted avg": {
+   "precision": 0.874,
+   "recall": 0.877,
+   "f1-score": 0.871,
+   "support": 17264.0
+  }
+ },
+ "val_by_source": {
+  "dailydialog": {
+   "n": 1066,
+   "accuracy": 0.9916,
+   "macro_f1": 0.9958,
+   "false_alarms": 0.0084
+  },
+  "hinglish_tweets": {
+   "n": 453,
+   "accuracy": 0.6733,
+   "macro_f1": 0.5402,
+   "caught": 0.1902,
+   "false_alarms": 0.0517
+  },
+  "jigsaw": {
+   "n": 1844,
+   "accuracy": 0.8666,
+   "macro_f1": 0.6508,
+   "caught": 0.7438,
+   "false_alarms": 0.0116
+  },
+  "kaggle_tweets": {
+   "n": 6899,
+   "accuracy": 0.8129,
+   "macro_f1": 0.7964,
+   "caught": 0.8503,
+   "false_alarms": 0.2086
+  },
+  "pan12_chat": {
+   "n": 923,
+   "accuracy": 0.9437,
+   "macro_f1": 0.8951,
+   "caught": 0.7313,
+   "false_alarms": 0.019
+  },
+  "phrases": {
+   "n": 1920,
+   "accuracy": 0.963,
+   "macro_f1": 0.9384,
+   "caught": 0.9649,
+   "false_alarms": 0.0277
+  },
+  "samsum": {
+   "n": 2192,
+   "accuracy": 0.9877,
+   "macro_f1": 0.9938,
+   "false_alarms": 0.0123
+  },
+  "sms": {
+   "n": 497,
+   "accuracy": 0.9819,
+   "macro_f1": 0.9909,
+   "false_alarms": 0.0181
+  },
+  "suicidal_tweets": {
+   "n": 629,
+   "accuracy": 0.8474,
+   "macro_f1": 0.826,
+   "caught": 0.7826,
+   "false_alarms": 0.1197
+  },
+  "tanglish_comments": {
+   "n": 841,
+   "accuracy": 0.8026,
+   "macro_f1": 0.7038,
+   "caught": 0.4413,
+   "false_alarms": 0.0748
+  }
+ },
+ "val_kaggle_argmax6": 0.8214,
+ "test": {
+  "n": 15135,
+  "accuracy": 0.8653,
+  "macro_f1": 0.7859,
+  "caught": 0.8198,
+  "false_alarms": 0.0603
+ },
+ "test_per_class": {
+  "age": {
+   "precision": 0.956,
+   "recall": 0.955,
+   "f1-score": 0.955,
+   "support": 1199.0
+  },
+  "ethnicity": {
+   "precision": 0.965,
+   "recall": 0.942,
+   "f1-score": 0.953,
+   "support": 1217.0
+  },
+  "gender": {
+   "precision": 0.862,
+   "recall": 0.815,
+   "f1-score": 0.838,
+   "support": 1238.0
+  },
+  "grooming": {
+   "precision": 0.75,
+   "recall": 0.773,
+   "f1-score": 0.761,
+   "support": 132.0
+  },
+  "not_cyberbullying": {
+   "precision": 0.859,
+   "recall": 0.94,
+   "f1-score": 0.898,
+   "support": 8158.0
+  },
+  "other_cyberbullying": {
+   "precision": 0.681,
+   "recall": 0.425,
+   "f1-score": 0.523,
+   "support": 1760.0
+  },
+  "religion": {
+   "precision": 0.935,
+   "recall": 0.927,
+   "f1-score": 0.931,
+   "support": 1204.0
+  },
+  "self_harm": {
+   "precision": 0.763,
+   "recall": 0.775,
+   "f1-score": 0.769,
+   "support": 191.0
+  },
+  "threat": {
+   "precision": 0.444,
+   "recall": 0.444,
+   "f1-score": 0.444,
+   "support": 36.0
+  },
+  "macro avg": {
+   "precision": 0.802,
+   "recall": 0.777,
+   "f1-score": 0.786,
+   "support": 15135.0
+  },
+  "weighted avg": {
+   "precision": 0.858,
+   "recall": 0.865,
+   "f1-score": 0.857,
+   "support": 15135.0
+  }
+ },
+ "test_by_source": {
+  "dailydialog": {
+   "n": 941,
+   "accuracy": 0.9979,
+   "macro_f1": 0.9989,
+   "false_alarms": 0.0021
+  },
+  "hinglish_tweets": {
+   "n": 454,
+   "accuracy": 0.663,
+   "macro_f1": 0.5252,
+   "caught": 0.1854,
+   "false_alarms": 0.099
+  },
+  "jigsaw": {
+   "n": 1788,
+   "accuracy": 0.8652,
+   "macro_f1": 0.6169,
+   "caught": 0.7734,
+   "false_alarms": 0.0178
+  },
+  "kaggle_tweets": {
+   "n": 6901,
+   "accuracy": 0.8089,
+   "macro_f1": 0.7913,
+   "caught": 0.8534,
+   "false_alarms": 0.2353
+  },
+  "pan12_chat": {
+   "n": 904,
+   "accuracy": 0.9535,
+   "macro_f1": 0.9136,
+   "caught": 0.7803,
+   "false_alarms": 0.0155
+  },
+  "samsum": {
+   "n": 2150,
+   "accuracy": 0.9795,
+   "macro_f1": 0.9897,
+   "false_alarms": 0.0205
+  },
+  "sms": {
+   "n": 508,
+   "accuracy": 0.9862,
+   "macro_f1": 0.9931,
+   "false_alarms": 0.0138
+  },
+  "suicidal_tweets": {
+   "n": 709,
+   "accuracy": 0.8688,
+   "macro_f1": 0.8544,
+   "caught": 0.7958,
+   "false_alarms": 0.0965
+  },
+  "tanglish_comments": {
+   "n": 780,
+   "accuracy": 0.8231,
+   "macro_f1": 0.7291,
+   "caught": 0.5027,
+   "false_alarms": 0.0771
+  }
+ },
+ "test_kaggle_argmax6": 0.8122,
+ "top_words": {
+  "age": [
+   "bullies (36.9)",
+   "bully (35.0)",
+   "bullied (28.3)",
+   "school (26.1)",
+   "high school (18.9)",
+   "little kid (14.3)",
+   "bitch (14.1)",
+   "idiot (14.0)",
+   "old (12.9)",
+   "in high (12.9)",
+   "school bully (12.7)",
+   "schools (12.5)",
+   "and (12.3)",
+   "you (12.1)",
+   "sex (12.1)",
+   "fucking (11.9)",
+   "feminazi (11.3)",
+   "little (10.9)",
+   "to (10.7)",
+   "idiots (10.5)",
+   "stupid (10.5)",
+   "ass (10.4)",
+   "sexy (10.2)",
+   "amp (10.2)",
+   "dumb (10.1)",
+   "who (9.9)",
+   "bullied me (9.8)",
+   "kindergarten (9.8)",
+   "to kindergarten (9.7)",
+   "naked (9.5)"
+  ],
+  "ethnicity": [
+   "nigger (47.2)",
+   "racism (30.9)",
+   "dumb (29.9)",
+   "niggers (29.0)",
+   "past (24.9)",
+   "colored (24.4)",
+   "negro (21.7)",
+   "fuck (21.3)",
+   "nigga (20.6)",
+   "your (18.2)",
+   "called (18.0)",
+   "anything (16.4)",
+   "bitch (15.9)",
+   "black (15.6)",
+   "ass (15.5)",
+   "fucking (15.3)",
+   "one (15.0)",
+   "first (14.8)",
+   "you (14.7)",
+   "white (14.2)",
+   "northeastern (13.7)",
+   "user (13.6)",
+   "dumb ass (13.4)",
+   "coon (13.3)",
+   "disgusting (12.6)",
+   "ass nigger (12.4)",
+   "racist (12.2)",
+   "bihari (11.8)",
+   "arab (11.7)",
+   "dumb nigger (11.7)"
+  ],
+  "gender": [
+   "gay (36.7)",
+   "feminazi (28.2)",
+   "bitch (26.4)",
+   "jokes (23.6)",
+   "female (21.8)",
+   "faggot (21.3)",
+   "bitches (20.1)",
+   "user (19.7)",
+   "rape (17.3)",
+   "sexist (17.0)",
+   "notsexist (16.6)",
+   "homosexual (15.3)",
+   "gays (14.8)",
+   "females (14.6)",
+   "fucking (14.5)",
+   "joke (14.1)",
+   "rape jokes (13.4)",
+   "sex (13.1)",
+   "mkr (12.8)",
+   "whore (12.7)",
+   "fag (12.4)",
+   "idiot (12.4)",
+   "suck (11.9)",
+   "kat (11.8)",
+   "girls are (11.7)",
+   "ass (11.6)",
+   "fuck (11.6)",
+   "stupid (11.1)",
+   "cunt (11.1)",
+   "feminists (10.6)"
+  ],
+  "grooming": [
+   "sex (33.8)",
+   "sexy (32.5)",
+   "naked (29.4)",
+   "dont tell (23.3)",
+   "panties (20.4)",
+   "kissing (20.2)",
+   "touch (17.6)",
+   "virgin (16.4)",
+   "your (16.0)",
+   "kisses (15.6)",
+   "webcam (15.4)",
+   "send (15.2)",
+   "alone (14.5)",
+   "kiss (13.8)",
+   "meet you (13.6)",
+   "you (13.2)",
+   "idiot (12.5)",
+   "video call (11.6)",
+   "feminazi (11.5)",
+   "delete (11.4)",
+   "meet me (11.4)",
+   "pic (11.3)",
+   "your mom (11.3)",
+   "idiots (10.5)",
+   "you wearing (10.4)",
+   "thaniya (9.8)",
+   "wont (9.7)",
+   "bullies (9.5)",
+   "pics (9.5)",
+   "bitch (9.1)"
+  ],
+  "other_cyberbullying": [
+   "idiot (29.0)",
+   "bitch (19.9)",
+   "idiots (19.6)",
+   "feminazi (18.9)",
+   "bully (18.0)",
+   "fucking (17.5)",
+   "asshole (17.4)",
+   "user (16.4)",
+   "bullied (16.3)",
+   "ass (16.1)",
+   "fuck (14.5)",
+   "moron (14.4)",
+   "dick (14.4)",
+   "stupid (14.2)",
+   "suck (13.6)",
+   "saale (13.2)",
+   "faggot (12.7)",
+   "abe (12.5)",
+   "dumb (12.3)",
+   "joke (11.9)",
+   "cunt (11.9)",
+   "mokka (11.4)",
+   "loser (11.0)",
+   "pathetic (10.8)",
+   "jerk (10.8)",
+   "tu (10.8)",
+   "bigil (10.7)",
+   "your (10.6)",
+   "pig (10.6)",
+   "fool (10.2)"
+  ],
+  "religion": [
+   "idiot (32.5)",
+   "idiots (29.2)",
+   "christian woman (26.6)",
+   "muslim (25.0)",
+   "radical (22.3)",
+   "islamic (21.8)",
+   "muslims (21.6)",
+   "jew (20.6)",
+   "user (19.2)",
+   "jews (17.2)",
+   "islamic terrorism (17.1)",
+   "terrorist (16.8)",
+   "jihad (16.7)",
+   "support (16.4)",
+   "humanity (15.9)",
+   "you (15.6)",
+   "terrorists (15.1)",
+   "terrorism (14.8)",
+   "christian (14.5)",
+   "isis (14.3)",
+   "mohammed (14.1)",
+   "islam (13.4)",
+   "sikhs (13.1)",
+   "your (11.7)",
+   "sikhs are (11.7)",
+   "sikh (11.7)",
+   "and (11.7)",
+   "dumb (11.3)",
+   "sex (11.3)",
+   "stupid (11.2)"
+  ],
+  "self_harm": [
+   "suicide (24.8)",
+   "myself (15.1)",
+   "suicidal (14.9)",
+   "depressed (14.1)",
+   "pills (13.8)",
+   "die (13.7)",
+   "idiot (12.9)",
+   "pidikala (12.1)",
+   "feminazi (11.2)",
+   "lunga (11.2)",
+   "cant (11.1)",
+   "fucking (11.0)",
+   "goodbye (10.9)",
+   "kms (10.9)",
+   "poren (10.7)",
+   "dying (10.6)",
+   "sex (10.4)",
+   "idiots (10.3)",
+   "cutting (10.3)",
+   "ive (10.2)",
+   "sexy (10.0)",
+   "bitch (9.7)",
+   "naan (9.7)",
+   "to live (9.6)",
+   "tonight will (9.5)",
+   "forever (9.3)",
+   "cant go (9.3)",
+   "end (9.2)",
+   "khatam (9.2)",
+   "naked (9.1)"
+  ],
+  "threat": [
+   "die (18.8)",
+   "unna (18.3)",
+   "dunga (17.1)",
+   "your (16.7)",
+   "tujhe (16.5)",
+   "fucking (15.9)",
+   "kill (14.9)",
+   "go die (14.9)",
+   "idiot (14.1)",
+   "you (13.9)",
+   "bitch (13.2)",
+   "unnai (12.9)",
+   "ass (12.3)",
+   "fuck (12.2)",
+   "un (12.1)",
+   "imma (11.9)",
+   "gun (11.9)",
+   "money or (11.8)",
+   "feminazi (11.6)",
+   "faggot (11.4)",
+   "death (11.4)",
+   "start running (11.4)",
+   "will (11.2)",
+   "acid (11.1)",
+   "knife (11.1)",
+   "pistol (11.1)",
+   "idiots (11.0)",
+   "dead (11.0)",
+   "blade (10.8)",
+   "what say (10.7)"
+  ]
+ }
+}

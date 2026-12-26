@@ -15,7 +15,7 @@ Detection runs in the browser (`src/lib/engine.ts`), so message text is never se
 | `src/pages/*` | Login, Dashboard, Check a message, Alert detail, Safety guidance, Audit log, Settings, Model info. |
 | `supabase/migrations/*.sql` | Tables, Row Level Security on every table, `increment_safe_count`, nightly retention purge via pg_cron. |
 | `supabase/functions/retention-purge` | Optional Edge Function alternative to pg_cron. |
-| `scripts/export_model.py` | Re-exports `model.json` from `prototype/model/classifier.joblib`. |
+| `training/` | Collects the public datasets, trains the detector and writes `public/model.json` (see `training/SOURCES.md`). |
 | `src/test/engine.test.ts` | Engine tests, including a check that the browser model matches scikit-learn on the 6,901-tweet test set. |
 
 ## Parent app (installable web app)
@@ -66,11 +66,13 @@ uses the same file names and props as shadcn/ui, so Lovable's own shadcn compone
   `retention_days` (default 30), nightly and on each page load. Any alert can be deleted at once.
 - The audit log has no column for message text.
 
-## Measured results (held-out test set, 6,901 tweets)
+## Measured results
 
-Accuracy 84.7%, macro F1 0.841, alert F1 0.911 (precision 0.952, recall 0.874), false-positive rate 21%.
-Old keyword list: recall 0.157. Known limits: English tweets only, not tested on Tamil/Tanglish,
-no sarcasm detection, phrase rules not measured for recall.
+Whole detector on 15,135 held-out messages from 9 public sources, first version → this version:
+right category 76.1% → 85.4%, harmful messages caught 80.7% → 82.1%, false alarms 22.7% → 6.4%.
+On the original 6,901 tweets alone, six-class accuracy went from 84.7% to 81.2%. On 75 fresh
+hand-written phone messages: right category 48% → 81%, caught 29% → 71%.
+Data sources, training steps and limits: `training/SOURCES.md`.
 
 ## Tests
 
